@@ -1,0 +1,88 @@
+[
+  {
+    "service_type": "text",
+    "provider": "frontie",
+    "api_protocol": "",
+    "name": "Frontie văn bản",
+    "base_url": "https://media.frontie.stream/v1",
+    "api_key": "",
+    "model": [
+      "deepseek/deepseek-v4.1-flash-economy",
+      "google/gemini-3.8-flash"
+    ],
+    "default_model": "deepseek/deepseek-v4.1-flash-economy",
+    "endpoint": "/chat/completions",
+    "query_endpoint": "",
+    "priority": 0,
+    "is_default": false,
+    "is_active": true,
+    "settings": null
+  },
+  {
+    "service_type": "image",
+    "provider": "frontie",
+    "api_protocol": "frontie",
+    "name": "Frontie tạo ảnh",
+    "base_url": "https://media.frontie.stream/v1",
+    "api_key": "",
+    "model": [
+      "google/gemini-3.1-flash-image",
+      "google/gemini-3-pro-image",
+      "openai/gpt-image-2",
+      "openai/gpt-image-2-economy",
+      "x-ai/grok-imagine-image-2.0"
+    ],
+    "default_model": "google/gemini-3.1-flash-image",
+    "endpoint": "/images/generations",
+    "query_endpoint": "",
+    "priority": 0,
+    "is_default": false,
+    "is_active": true,
+    "settings": null
+  },
+  {
+    "service_type": "storyboard_image",
+    "provider": "frontie",
+    "api_protocol": "frontie",
+    "name": "Frontie ảnh phân cảnh",
+    "base_url": "https://media.frontie.stream/v1",
+    "api_key": "",
+    "model": [
+      "google/gemini-3.1-flash-image",
+      "google/gemini-3-pro-image",
+      "openai/gpt-image-2",
+      "openai/gpt-image-2-economy",
+      "x-ai/grok-imagine-image-2.0"
+    ],
+    "default_model": "google/gemini-3.1-flash-image",
+    "endpoint": "/images/generations",
+    "query_endpoint": "",
+    "priority": 0,
+    "is_default": false,
+    "is_active": true,
+    "settings": null
+  },
+  {
+    "service_type": "video",
+    "provider": "frontie",
+    "api_protocol": "frontie",
+    "name": "Frontie tạo video",
+    "base_url": "https://media.frontie.stream/v1",
+    "api_key": "",
+    "model": [
+      "meta/muse-video-2-economy",
+      "meta/muse-video-2",
+      "google/gemini-omni-1.2-flash-standard",
+      "x-ai/grok-imagine-video-1.5-standard",
+      "google/veo-3.1-lite",
+      "klingai/kling-4.0"
+    ],
+    "default_model": "meta/muse-video-2-economy",
+    "endpoint": "/videos",
+    "query_endpoint": "/videos/{taskId}",
+    "priority": 0,
+    "is_default": false,
+    "is_active": true,
+    "settings": null
+  }
+]

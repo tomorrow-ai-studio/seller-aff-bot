@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bản mẫu giao diện LocalMiniDrama</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.55 'Be Vietnam Pro',system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+/* A: Phòng dựng */
+body[data-d=a][data-t=dark]{--bg:#17181a;--panel:#202225;--field:#181a1c;--line:#34373c;--fg:#e8e9eb;--mute:#9da2aa;--acc:#f0a63a;--on:#1d1406;--r:6px}
+body[data-d=a][data-t=light]{--bg:#e9eaec;--panel:#fafafa;--field:#fff;--line:#d2d4d8;--fg:#1b1d20;--mute:#5d636b;--acc:#a85d00;--on:#fff;--r:6px}
+/* B: Giấy phân cảnh */
+body[data-d=b][data-t=dark]{--bg:#141a2b;--panel:#1c2338;--field:#151b2e;--line:#333d5c;--fg:#e9ecf7;--mute:#9ea7c4;--acc:#ff7a6b;--on:#2a0905;--r:2px}
+body[data-d=b][data-t=light]{--bg:#eef1f6;--panel:#fff;--field:#fff;--line:#b9c2d6;--fg:#172248;--mute:#55608a;--acc:#c8362a;--on:#fff;--r:2px}
+/* C: Tím hiện tại, dọn gọn */
+body[data-d=c][data-t=dark]{--bg:#121118;--panel:#1b1a23;--field:#15141c;--line:#322f40;--fg:#ecebf2;--mute:#a19eb0;--acc:#8b5cf6;--on:#fff;--r:12px}
+body[data-d=c][data-t=light]{--bg:#f4f2fa;--panel:#fff;--field:#fff;--line:#e2dff0;--fg:#1c1a26;--mute:#635f75;--acc:#7c3aed;--on:#fff;--r:12px}
+.switch{display:flex;gap:8px;flex-wrap:wrap;padding:10px 20px;border-bottom:2px dashed var(--line)}
+.switch button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+button{font:inherit;font-weight:500;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:var(--r);padding:6px 14px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
+button.quiet{border-color:transparent;color:var(--mute)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 24px;background:var(--panel);border-bottom:1px solid var(--line)}
+header b{font-size:17px;margin-right:18px}
+header .sp{flex:1}
+main{max-width:1040px;margin:0 auto;padding:24px}
+h1{font-size:22px;margin-bottom:14px}
+h2{font-size:15px}
+.mute{color:var(--mute);font-size:13px}
+.list{display:grid;gap:12px}
+.proj{display:grid;grid-template-columns:auto 1fr auto;gap:20px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.strip{display:flex;gap:4px}
+.frame{width:56px;aspect-ratio:9/16;border-radius:3px;background:linear-gradient(170deg,#6d7a86,#2e333a)}
+.frame:nth-child(2){background:linear-gradient(160deg,#a98f72,#3b322c)}
+.frame:nth-child(3){background:var(--field);border:1px dashed var(--line)}
+.bar{height:4px;background:var(--line);border-radius:2px;margin:10px 0 6px;max-width:360px}
+.bar i{display:block;height:100%;width:50%;background:var(--acc);border-radius:2px}
+.acts{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+/* B: khung kẻ kiểu tờ phân cảnh */
+body[data-d=b] .proj{border-width:2px;border-color:var(--fg)}
+body[data-d=b] .frame{border:2px solid var(--fg);border-radius:0}
+/* C: lưới thẻ */
+body[data-d=c] .list{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+body[data-d=c] .proj{grid-template-columns:1fr}
+body[data-d=c] .acts{flex-direction:row;justify-content:flex-start}
+.dlg{margin-top:28px;background:var(--panel);border:1px solid var(--line);border-radius:calc(var(--r) + 4px);padding:20px;max-width:560px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.f{margin-top:14px}
+.f label{display:block;font-weight:500;margin-bottom:5px}
+.f .in{width:100%;font:inherit;background:var(--field);color:var(--fg);border:1px solid var(--line);border-radius:var(--r);padding:7px 10px}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+@media(max-width:600px){.proj{grid-template-columns:1fr}.acts{flex-direction:row;align-items:flex-start}}
+</style>
+</head>
+<body data-d="a" data-t="dark">
+<div class="switch">
+  <button data-k="d" data-v="a">A · Phòng dựng</button>
+  <button data-k="d" data-v="b">B · Giấy phân cảnh</button>
+  <button data-k="d" data-v="c">C · Tím, dọn gọn</button>
+  <button data-k="t" data-v="dark">Tối</button>
+  <button data-k="t" data-v="light">Sáng</button>
+</div>
+<header>
+  <b>LocalMiniDrama</b>
+  <button class="quiet">Kho nhân vật</button><button class="quiet">Kho bối cảnh</button><button class="quiet">Kho đạo cụ</button>
+  <span class="sp"></span>
+  <button class="quiet">Giao diện sáng</button><button class="quiet">Cấu hình AI</button>
+  <button>Nhập dự án</button><button class="pri">Dự án mới</button>
+</header>
+<main>
+  <h1>Dự án của bạn</h1>
+  <div class="list">
+    <article class="proj">
+      <div class="strip"><div class="frame"></div><div class="frame"></div><div class="frame"></div></div>
+      <div>
+        <h2>Bản Vẽ Bị Xé</h2>
+        <p class="mute">Phòng khách căn hộ cũ của Lâm Vi chất đầy thùng giấy…</p>
+        <div class="bar"><i></i></div>
+        <p class="mute">Xong 1 trong 2 tập, 36 phân cảnh, khung 9:16, thuỷ mặc</p>
+      </div>
+      <div class="acts"><button class="pri">Mở dự án</button><button class="quiet">Xuất, sửa, xoá</button></div>
+    </article>
+    <article class="proj">
+      <div class="strip"><div class="frame"></div><div class="frame"></div><div class="frame"></div></div>
+      <div>
+        <h2>Dự án mẫu: Thiên tài thiết kế 302</h2>
+        <p class="mute">Nhập dự án mẫu để thử nhanh toàn bộ quy trình.</p>
+      </div>
+      <div class="acts"><button>Nhập dự án mẫu</button></div>
+    </article>
+  </div>
+  <section class="dlg">
+    <h2>Thêm cấu hình AI</h2>
+    <div class="f"><label>Loại dịch vụ</label><select class="in"><option>Tạo ảnh phân cảnh</option></select></div>
+    <div class="f"><label>Nhà cung cấp</label><select class="in"><option>Cloudflare Workers AI</option></select></div>
+    <div class="f"><label>Mã tài khoản Cloudflare</label><input class="in" placeholder="Dán mã tài khoản"></div>
+    <div class="f"><label>Danh sách model</label><input class="in" placeholder="Mỗi model cách nhau bằng dấu phẩy"><p class="mute">Nhãn đặt trên ô nhập nên không còn bị cắt.</p></div>
+    <div class="foot"><button>Huỷ</button><button class="pri">Lưu cấu hình</button></div>
+  </section>
+</main>
+<script>
+const q = new URLSearchParams(location.hash.slice(1))
+const sync = () => document.querySelectorAll('.switch button').forEach(b => b.setAttribute('aria-pressed', document.body.dataset[b.dataset.k] === b.dataset.v))
+for (const k of ['d','t']) if (q.get(k)) document.body.dataset[k] = q.get(k)
+document.querySelectorAll('.switch button').forEach(b => b.onclick = () => { document.body.dataset[b.dataset.k] = b.dataset.v; sync() })
+sync()
+</script>
+</body>
+</html>

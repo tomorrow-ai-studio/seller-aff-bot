@@ -1,0 +1,27 @@
+Tệp do Âu tiên tạo (thành viên nhóm) cung cấp
+ 
+Nguyên lý chèn tự động
+Khi nhận yêu cầu, proxy nạp tệp JSON của workflow tương ứng, duyệt mọi node và nhận diện điểm chèn dựa trên loại node và tiêu đề:
+
+CLIPTextEncode: node có tiêu đề chứa "Positive" được chèn prompt tích cực, chứa "Negative" được chèn prompt tiêu cực.
+EmptyLatentImage / EmptySD3LatentImage / EmptyFlux2LatentImage: chèn width, height, batch_size.
+LoadImage: sắp xếp theo số thứ tự trong tiêu đề như "Reference Image 1", "Reference Image 2"…, rồi lần lượt chèn tên tệp ảnh tham chiếu (ảnh đã được proxy tải lên ComfyUI).
+PrimitiveInt / INTConstant / PrimitiveFloat / FloatSlider: node có tiêu đề "Width", "Height", "Duration", "FPS"… được chèn giá trị số tương ứng.
+RandomNoise / KSampler: chèn thống nhất seed ngẫu nhiên dùng khi tạo.
+PromptRelayEncode: tự dựng local_prompts và segment_lengths (dùng cho video nhiều cảnh quay).
+LTXVAddGuideMulti: tính động theo số ảnh tham chiếu và chèn chỉ số khung dẫn hướng.
+Tạo workflow tuỳ chỉnh
+Thiết kế workflow trong ComfyUI và đặt tiêu đề (title) có ngữ nghĩa cho các node then chốt:
+Prompt tích cực CLIPTextEncode → tiêu đề chứa "Positive"
+Prompt tiêu cực CLIPTextEncode → tiêu đề chứa "Negative"
+Node số nguyên/số thực cho chiều rộng → "Width"
+Node số nguyên/số thực cho chiều cao → "Height"
+Node tốc độ khung hình → "FPS"
+Node thời lượng → "Duration"
+Node LoadImage ảnh tham chiếu → "Reference Image 1", "Reference Image 2" … (số thứ tự quyết định thứ tự chèn)
+Lưu workflow thành tệp JSON (tên tệp sẽ là giá trị của tham số model).
+Đặt tệp JSON vào thư mục workflows_folder đã cấu hình.
+Khởi động proxy, sau đó gọi workflow này bằng cách chỉ định tham số model.
+
+
+https://github.com/553556705-tech/ComfyUI-OpenAI-API-Refactored/blob/main/apps/rust/comfyui-openai-api/README.md

@@ -1,0 +1,26 @@
+{
+  "doc": {
+    "version": 1,
+    "clips": [
+      { "id": "c1", "storyboard_id": 1, "number": 1, "src": "a.mp4", "duration": 6, "in": 1, "out": 5, "volume": 1, "muted": false },
+      { "id": "c2", "storyboard_id": 2, "number": 2, "src": "b.mp4", "duration": 4, "in": 0, "out": 4, "volume": 1, "muted": false }
+    ],
+    "cues": [
+      { "id": "q1", "clip_id": "c1", "at": 2, "len": 2, "text": "Câu một", "dub": true, "audio_path": "audio/1.mp3", "audio_sec": 3 },
+      { "id": "q2", "clip_id": "c2", "at": 0, "len": 2, "text": "Câu hai", "dub": true, "audio_path": "audio/2.mp3", "audio_sec": 1 },
+      { "id": "q3", "clip_id": "c1", "at": 0, "len": 0.5, "text": "Bị cắt mất", "dub": false },
+      { "id": "q4", "clip_id": "c2", "at": 3, "len": 3, "text": "Chạm cuối cảnh", "dub": false },
+      { "id": "q5", "clip_id": "mất", "at": 0, "len": 1, "text": "Mồ côi", "dub": false }
+    ],
+    "cut": { "speed": 2, "transition": 0 }
+  },
+  "expected": {
+    "total": 4,
+    "clips": [["c1", 0, 2], ["c2", 2, 2]],
+    "cues": [
+      { "id": "q1", "start": 0.5, "end": 1.5, "slot": 1.5, "tempo": 1.6, "overflow": true },
+      { "id": "q2", "start": 2, "end": 3, "slot": 2, "tempo": 1, "overflow": false },
+      { "id": "q4", "start": 3.5, "end": 4, "slot": 0.5, "tempo": 1, "overflow": false }
+    ]
+  }
+}

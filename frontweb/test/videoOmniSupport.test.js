@@ -1,0 +1,96 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+import {
+  canUseUniversalOmniVideoApi,
+  isSeedance2VideoModel,
+  parseAiConfigSettings,
+  videoModelNameFromAiConfig,
+} from '../src/utils/videoOmniSupport.js'
+
+test('videoModelNameFromAiConfig prefers default_model then first model', () => {
+  assert.equal(videoModelNameFromAiConfig({ default_model: 'a' }), 'a')
+  assert.equal(videoModelNameFromAiConfig({ model: ['b', 'c'] }), 'b')
+  assert.equal(videoModelNameFromAiConfig({ model: 'd' }), 'd')
+  assert.equal(videoModelNameFromAiConfig(null), '')
+})
+
+test('parseAiConfigSettings handles object, JSON string and invalid JSON', () => {
+  assert.deepEqual(parseAiConfigSettings({ settings: { supports_universal_omni: true } }), {
+    supports_universal_omni: true,
+  })
+  assert.deepEqual(parseAiConfigSettings({ settings: '{"supports_universal_omni":1}' }), {
+    supports_universal_omni: 1,
+  })
+  assert.deepEqual(parseAiConfigSettings({ settings: 'not-json' }), {})
+  assert.deepEqual(parseAiConfigSettings({}), {})
+})
+
+test('isSeedance2VideoModel recognizes 2.x official names and gateway aliases', () => {
+  assert.equal(isSeedance2VideoModel('Doubao-Seedance-2.5 260628'), true)
+  assert.equal(isSeedance2VideoModel('doubao-seedance-2-0-250528'), true)
+  assert.equal(isSeedance2VideoModel('jimeng-video-seedance-2.0'), true)
+  assert.equal(isSeedance2VideoModel('mingiz-sd2'), true)
+  assert.equal(isSeedance2VideoModel(''), false)
+})
+
+test('isSeedance2VideoModel rejects 1.x models', () => {
+  assert.equal(isSeedance2VideoModel('doubao-seedance-1-5-pro'), false)
+  assert.equal(isSeedance2VideoModel('doubao-seedance-1-0-pro-keep'), false)
+})
+
+test('Seedance 2.x on classic volcengine protocol is omni-capable (issue #49)', () => {
+  const cfg = {
+    provider: 'volcengine',
+    api_protocol: 'volcengine',
+    model: ['doubao-seedance-2.5-260628'],
+    default_model: 'doubao-seedance-2.5-260628',
+  }
+  assert.equal(canUseUniversalOmniVideoApi(cfg), true)
+})
+
+test('kling_omni / volcengine_omni / agnes / cheap_seedance2 stay omni-capable', () => {
+  assert.equal(canUseUniversalOmniVideoApi({ api_protocol: 'kling_omni' }), true)
+  assert.equal(canUseUniversalOmniVideoApi({ api_protocol: 'volcengine_omni' }), true)
+  assert.equal(canUseUniversalOmniVideoApi({ provider: 'agnes', model: 'agnes-video-v2.0' }), true)
+  assert.equal(
+    canUseUniversalOmniVideoApi({ provider: 'cheap_seedance2', model: 'wb-seedance-2-fast' }),
+    true
+  )
+  assert.equal(canUseUniversalOmniVideoApi({ provider: 'openai', model: 'yk-seedance-mini' }), true)
+  assert.equal(canUseUniversalOmniVideoApi({ provider: 'openai', model: 'mb-minimax-h3-f-fast-480p' }), true)
+  assert.equal(canUseUniversalOmniVideoApi({ provider: 'openai', model: 'doubao-seedance-2-0-mini-480p' }), true)
+  assert.equal(canUseUniversalOmniVideoApi({ provider: 'openai', model: 'seedance2.5-full-480p' }), true)
+  assert.equal(canUseUniversalOmniVideoApi({ provider: 'openai', model: 'mb-seedance2.5-480p' }), true)
+})
+
+test('explicit supports_universal_omni setting still enables omni', () => {
+  const cfg = { provider: 'openai', model: 'sora-2', settings: '{"supports_universal_omni":true}' }
+  assert.equal(canUseUniversalOmniVideoApi(cfg), true)
+})
+
+test('non omni-capable models without opt-in are rejected', () => {
+  assert.equal(canUseUniversalOmniVideoApi({ provider: 'openai', model: 'sora-2' }), false)
+  assert.equal(
+    canUseUniversalOmniVideoApi({
+      provider: 'volcengine',
+      api_protocol: 'volcengine',
+      model: 'doubao-seedance-1-5-pro',
+    }),
+    false
+  )
+  assert.equal(canUseUniversalOmniVideoApi(null), false)
+})
+
+test('Frontie: chế độ toàn năng tuỳ theo mô hình', () => {
+  const ok = (model, extra = {}) => canUseUniversalOmniVideoApi({ provider: 'frontie', model: [model], ...extra })
+  assert.equal(ok('meta/muse-video-2-economy'), true)
+  assert.equal(ok('klingai/kling-4.0'), true)
+  assert.equal(ok('minimax/hailuo-3'), true)
+  assert.equal(ok('bytedance/seedance-2.0'), true)
+  for (const m of ['minimax/hailuo-2.3', 'minimax/hailuo-3-standard', 'runway/gen-4.5', 'x-ai/grok-imagine-video-1.5-lite']) {
+    assert.equal(ok(m), false, m)
+  }
+  assert.equal(ok('hang-moi/model-la'), false)
+  assert.equal(ok('hang-moi/model-la', { settings: { supports_universal_omni: true } }), true)
+})

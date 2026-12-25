@@ -1,0 +1,1 @@
+Sau khi nhập cấu hình, hãy thay các key tương ứng bằng key của bạn. Lưu ý: phải thay key ở mọi mục.

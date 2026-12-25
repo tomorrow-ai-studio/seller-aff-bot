@@ -1,0 +1,61 @@
+import { ref } from 'vue'
+import { imagesAPI } from '@/api/images'
+import { videosAPI } from '@/api/videos'
+
+/**
+ * Tải danh sách images / videos của phân cảnh tập hiện tại (khớp FilmCreate.loadStoryboardMedia)
+ */
+export function useCanvasStoryboardMedia() {
+  const imagesBySbId = ref({})
+  const videosBySbId = ref({})
+  const mediaLoading = ref(false)
+
+  async function loadForStoryboards(storyboards) {
+    const boards = storyboards || []
+    if (!boards.length) {
+      imagesBySbId.value = {}
+      videosBySbId.value = {}
+      return
+    }
+    mediaLoading.value = true
+    try {
+      const nextImages = { ...imagesBySbId.value }
+      const nextVideos = { ...videosBySbId.value }
+      await Promise.all(
+        boards.map(async (sb) => {
+          try {
+            const [imgRes, vidRes] = await Promise.all([
+              imagesAPI.list({ storyboard_id: sb.id, page: 1, page_size: 100 }),
+              videosAPI.list({ storyboard_id: sb.id, page: 1, page_size: 50 }),
+            ])
+            nextImages[sb.id] = imgRes?.items || []
+            nextVideos[sb.id] = vidRes?.items || []
+          } catch (_) {
+            nextImages[sb.id] = []
+            nextVideos[sb.id] = []
+          }
+        })
+      )
+      imagesBySbId.value = nextImages
+      videosBySbId.value = nextVideos
+    } finally {
+      mediaLoading.value = false
+    }
+  }
+
+  async function loadForDrama(drama, episodeId = null) {
+    const episodes = episodeId
+      ? (drama?.episodes || []).filter((ep) => ep.id === episodeId)
+      : (drama?.episodes || [])
+    const boards = episodes.flatMap((ep) => ep.storyboards || [])
+    await loadForStoryboards(boards)
+  }
+
+  return {
+    imagesBySbId,
+    videosBySbId,
+    mediaLoading,
+    loadForStoryboards,
+    loadForDrama,
+  }
+}

@@ -1,0 +1,104 @@
+[
+  {
+    "service_type": "text",
+    "provider": "openrouter",
+    "api_protocol": "openrouter",
+    "name": "OpenRouter văn bản/kịch bản, hội thoại",
+    "base_url": "https://openrouter.ai/api/v1",
+    "api_key": "",
+    "model": [
+      "openai/gpt-4o-mini",
+      "anthropic/claude-sonnet-4",
+      "deepseek/deepseek-chat",
+      "google/gemini-2.5-flash"
+    ],
+    "default_model": "openai/gpt-4o-mini",
+    "endpoint": "/chat/completions",
+    "query_endpoint": "",
+    "priority": 0,
+    "is_default": false,
+    "is_active": true,
+    "settings": null
+  },
+  {
+    "service_type": "image",
+    "provider": "openrouter",
+    "api_protocol": "openrouter",
+    "name": "OpenRouter văn bản thành ảnh",
+    "base_url": "https://openrouter.ai/api/v1",
+    "api_key": "",
+    "model": [
+      "black-forest-labs/flux-3-image-klein",
+      "black-forest-labs/flux.2-klein-4b",
+      "google/gemini-3.1-flash-image-preview",
+      "bytedance-seed/seedream-5-0-lite"
+    ],
+    "default_model": "black-forest-labs/flux-3-image-klein",
+    "endpoint": "/images",
+    "query_endpoint": "",
+    "priority": 0,
+    "is_default": false,
+    "is_active": true,
+    "settings": null
+  },
+  {
+    "service_type": "storyboard_image",
+    "provider": "openrouter",
+    "api_protocol": "openrouter",
+    "name": "OpenRouter ảnh phân cảnh",
+    "base_url": "https://openrouter.ai/api/v1",
+    "api_key": "",
+    "model": [
+      "black-forest-labs/flux-3-image-klein",
+      "black-forest-labs/flux.2-klein-4b",
+      "google/gemini-3.1-flash-image-preview",
+      "bytedance-seed/seedream-5-0-lite"
+    ],
+    "default_model": "black-forest-labs/flux-3-image-klein",
+    "endpoint": "/images",
+    "query_endpoint": "",
+    "priority": 0,
+    "is_default": false,
+    "is_active": true,
+    "settings": null
+  },
+  {
+    "service_type": "video",
+    "provider": "openrouter",
+    "api_protocol": "openrouter",
+    "name": "OpenRouter tạo video",
+    "base_url": "https://openrouter.ai/api/v1",
+    "api_key": "",
+    "model": [
+      "x-ai/grok-imagine-video-1.5-lite",
+      "x-ai/grok-imagine-video-1.5",
+      "google/veo-3.1-lite"
+    ],
+    "default_model": "x-ai/grok-imagine-video-1.5-lite",
+    "endpoint": "/videos",
+    "query_endpoint": "/videos/{taskId}",
+    "priority": 0,
+    "is_default": false,
+    "is_active": true,
+    "settings": null
+  },
+  {
+    "service_type": "tts",
+    "provider": "openrouter",
+    "api_protocol": "openrouter",
+    "name": "OpenRouter lồng tiếng TTS",
+    "base_url": "https://openrouter.ai/api/v1",
+    "api_key": "",
+    "model": [
+      "hexgrad/kokoro-82m",
+      "openai/gpt-audio-mini"
+    ],
+    "default_model": "hexgrad/kokoro-82m",
+    "endpoint": "/audio/speech",
+    "query_endpoint": "",
+    "priority": 0,
+    "is_default": false,
+    "is_active": true,
+    "settings": "{\"voice_id\":\"zf_xiaoxiao\"}"
+  }
+]

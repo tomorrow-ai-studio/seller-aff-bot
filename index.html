@@ -1,0 +1,708 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+            <script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?8988d3d1107443988d053a62481e73cf";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LocalMiniStudio - Công cụ sáng tác phim ngắn bằng AI</title>
+    <meta name="description" content="LocalMiniStudio là công cụ sáng tác phim ngắn dựa trên AI: tạo thông minh nhân vật, bối cảnh, đạo cụ, sửa phân cảnh, ghép video một chạm. Miễn phí, mã nguồn mở, tải ngay!">
+    <meta name="keywords" content="tạo video AI,sáng tác phim ngắn,công cụ phân cảnh,ghép video AI,công cụ video mã nguồn mở">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#FDF2F8',
+                            100: '#FCE7F3',
+                            200: '#FBCFE8',
+                            300: '#F9A8D4',
+                            400: '#F472B6',
+                            500: '#EC4899',
+                            600: '#DB2777',
+                            700: '#BE185D',
+                            800: '#9D174D',
+                            900: '#831843',
+                        },
+                        accent: {
+                            400: '#FB923C',
+                            500: '#F97316',
+                            600: '#EA580C',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px -2px rgba(236, 72, 153, 0.15)',
+                        'soft-lg': '0 10px 40px -4px rgba(236, 72, 153, 0.2)',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #FDF2F8 0%, #FCE7F3 50%, #FBCFE8 100%);
+        }
+        
+        .hero-gradient {
+            background: linear-gradient(180deg, #831843 0%, #9D174D 50%, #EC4899 100%);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px -4px rgba(236, 72, 153, 0.2);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px -4px rgba(249, 115, 22, 0.4);
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+        
+        .feature-icon {
+            background: linear-gradient(135deg, #EC4899 0%, #F472B6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .animate-fade-in-up {
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+        
+        .delay-100 { animation-delay: 0.1s; }
+        .delay-200 { animation-delay: 0.2s; }
+        .delay-300 { animation-delay: 0.3s; }
+        .delay-400 { animation-delay: 0.4s; }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #fff 0%, #FCE7F3 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .github-card {
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(236, 72, 153, 0.2);
+        }
+        
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-primary-50 text-primary-900 antialiased">
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-primary-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl flex items-center justify-center">
+                        <i data-lucide="film" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-lg text-primary-900">LocalMiniStudio</span>
+                        <span class="text-xs text-primary-600 block">Phim ngắn AI</span>
+                    </div>
+                </div>
+                
+                <!-- Nav Links -->
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#features" class="text-primary-700 hover:text-primary-500 transition-colors font-medium">Tính năng</a>
+                    <a href="#getting-started" class="text-primary-700 hover:text-primary-500 transition-colors font-medium">Bắt đầu nhanh</a>
+                    <a href="#ai-relay" class="text-primary-700 hover:text-primary-500 transition-colors font-medium">AI & trung chuyển</a>
+                    <a href="#download" class="text-primary-700 hover:text-primary-500 transition-colors font-medium">Tải về</a>
+                    <a href="https://github.com/mrbipss/LocalMiniDrama" target="_blank" class="text-primary-700 hover:text-primary-500 transition-colors font-medium flex items-center gap-2">
+                        <i data-lucide="git-branch" class="w-5 h-5"></i>
+                        GitHub
+                    </a>
+                </div>
+                
+                <!-- Mobile Menu Button -->
+                <button id="mobile-menu-btn" class="md:hidden p-2 text-primary-700">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-primary-100">
+            <div class="px-4 py-4 space-y-3">
+                <a href="#features" class="block text-primary-700 font-medium">Tính năng</a>
+                <a href="#getting-started" class="block text-primary-700 font-medium">Bắt đầu nhanh</a>
+                <a href="#ai-relay" class="block text-primary-700 font-medium">AI & trung chuyển</a>
+                <a href="#download" class="block text-primary-700 font-medium">Tải về</a>
+                <a href="https://github.com/mrbipss/LocalMiniDrama" target="_blank" class="block text-primary-700 font-medium flex items-center gap-2">
+                    <i data-lucide="git-branch" class="w-5 h-5"></i>
+                    GitHub
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-gradient pt-32 pb-24 lg:pt-40 lg:pb-32 relative overflow-hidden">
+        <!-- Background Pattern -->
+        <div class="absolute inset-0 opacity-10">
+            <div class="absolute inset-0" style="background-image: radial-gradient(circle at 1px 1px, white 1px, transparent 0); background-size: 40px 40px;"></div>
+        </div>
+        
+        <!-- Floating Elements -->
+        <div class="absolute top-20 left-10 w-72 h-72 bg-primary-400/20 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-10 right-10 w-96 h-96 bg-accent-500/20 rounded-full blur-3xl"></div>
+        
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+            <div class="text-center max-w-4xl mx-auto">
+                <!-- Badge -->
+                <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full mb-8 animate-fade-in-up">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-primary-200"></i>
+                    <span class="text-primary-100 text-sm font-medium">✨ Công cụ sáng tác phim ngắn bằng AI</span>
+                </div>
+                
+                <!-- Title -->
+                <h1 class="text-5xl lg:text-7xl font-bold gradient-text mb-6 animate-fade-in-up delay-100">
+                    LocalMiniStudio
+                </h1>
+                
+                <p class="text-xl lg:text-2xl text-primary-100 mb-4 animate-fade-in-up delay-200">
+                    Trợ lý làm phim ngắn chạy cục bộ
+                </p>
+                
+                <p class="text-lg text-primary-200 mb-10 max-w-2xl mx-auto animate-fade-in-up delay-300">
+                    Dễ dàng làm phim ngắn chuyên nghiệp: AI tạo nhân vật, bối cảnh, đạo cụ, sửa phân cảnh trọn gói, ghép video một chạm. Sáng tác đơn giản và hiệu quả!
+                </p>
+                
+                <!-- CTA Buttons -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in-up delay-400">
+                    <a href="#download" class="btn-primary px-8 py-4 rounded-xl text-white font-semibold text-lg flex items-center gap-3">
+                        <i data-lucide="download" class="w-6 h-6"></i>
+                        Tải ngay
+                    </a>
+                    <a href="https://github.com/mrbipss/LocalMiniDrama" target="_blank" class="btn-secondary px-8 py-4 rounded-xl text-white font-semibold text-lg flex items-center gap-3">
+                        <i data-lucide="git-branch" class="w-6 h-6"></i>
+                        Xem mã nguồn
+                    </a>
+                </div>
+                
+                <!-- Version Info -->
+                <p class="text-primary-300 text-sm mt-6 animate-fade-in-up delay-400">
+                    Phiên bản hiện tại: v1.2.10 · Mã nguồn mở, miễn phí · Cập nhật liên tục
+                    <span class="mx-2 opacity-50">·</span>
+                    <a href="#ai-relay" class="text-primary-100 hover:text-white underline underline-offset-2">Cấu hình trung chuyển mẫu cho các nền tảng</a>
+                    <span class="mx-2 opacity-50">·</span>
+                    <a href="https://ffir.cn" target="_blank" rel="noopener noreferrer" class="text-primary-50 hover:text-white underline underline-offset-2 text-base font-semibold">Trạm trung chuyển tôi vẫn đang dùng và khuyên dùng</a>
+                </p>
+            </div>
+            
+            <!-- Hero Image / Demo -->
+            <div class="mt-16 animate-fade-in-up delay-400">
+                <div class="relative max-w-5xl mx-auto">
+                    <div class="github-card rounded-2xl shadow-soft-lg overflow-hidden">
+                        <!-- Mockup Header -->
+                        <div class="bg-gray-100 px-4 py-3 flex items-center gap-2 border-b border-gray-200">
+                            <div class="w-3 h-3 rounded-full bg-red-400"></div>
+                            <div class="w-3 h-3 rounded-full bg-yellow-400"></div>
+                            <div class="w-3 h-3 rounded-full bg-green-400"></div>
+                            <div class="ml-4 bg-white rounded-lg px-3 py-1 text-xs text-gray-500 flex items-center gap-2">
+                                <i data-lucide="film" class="w-3 h-3"></i>
+                                LocalMiniStudio - Tạo video bằng AI
+                            </div>
+                        </div>
+                        <!-- Mockup Content -->
+                        <div class="bg-gradient-to-br from-primary-50 to-primary-100 p-8">
+                            <!-- Giới thiệu tính năng -->
+                            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                                <div class="text-center">
+                                    <div class="w-12 h-12 bg-primary-500 rounded-xl mx-auto mb-3 flex items-center justify-center">
+                                        <i data-lucide="users" class="w-6 h-6 text-white"></i>
+                                    </div>
+                                    <p class="text-sm font-medium text-primary-700">Tạo nhân vật</p>
+                                </div>
+                                <div class="text-center">
+                                    <div class="w-12 h-12 bg-primary-500 rounded-xl mx-auto mb-3 flex items-center justify-center">
+                                        <i data-lucide="images" class="w-6 h-6 text-white"></i>
+                                    </div>
+                                    <p class="text-sm font-medium text-primary-700">Tạo bối cảnh</p>
+                                </div>
+                                <div class="text-center">
+                                    <div class="w-12 h-12 bg-primary-500 rounded-xl mx-auto mb-3 flex items-center justify-center">
+                                        <i data-lucide="box" class="w-6 h-6 text-white"></i>
+                                    </div>
+                                    <p class="text-sm font-medium text-primary-700">Quản lý đạo cụ</p>
+                                </div>
+                                <div class="text-center">
+                                    <div class="w-12 h-12 bg-primary-500 rounded-xl mx-auto mb-3 flex items-center justify-center">
+                                        <i data-lucide="layout-grid" class="w-6 h-6 text-white"></i>
+                                    </div>
+                                    <p class="text-sm font-medium text-primary-700">Sửa phân cảnh</p>
+                                </div>
+                                <div class="text-center">
+                                    <div class="w-12 h-12 bg-primary-500 rounded-xl mx-auto mb-3 flex items-center justify-center">
+                                        <i data-lucide="video" class="w-6 h-6 text-white"></i>
+                                    </div>
+                                    <p class="text-sm font-medium text-primary-700">Ghép video</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="bg-white py-12 border-b border-primary-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+                <div class="text-center">
+                    <div class="text-4xl font-bold text-primary-600">⭐⭐⭐⭐⭐</div>
+                    <p class="text-primary-600 mt-2">Đánh giá người dùng</p>
+                </div>
+                <div class="text-center">
+                    <div class="text-4xl font-bold text-primary-600">100%</div>
+                    <p class="text-primary-600 mt-2">Miễn phí, mã nguồn mở</p>
+                </div>
+                <div class="text-center">
+                    <div class="text-4xl font-bold text-primary-600">Liên tục</div>
+                    <p class="text-primary-600 mt-2">Cập nhật cải tiến</p>
+                </div>
+                <div class="text-center">
+                    <div class="text-4xl font-bold text-primary-600">Cục bộ</div>
+                    <p class="text-primary-600 mt-2">Riêng tư, an toàn</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-24 bg-primary-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Section Header -->
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold text-primary-900 mb-4">Tính năng mạnh mẽ, đầy đủ</h2>
+                <p class="text-xl text-primary-600 max-w-2xl mx-auto">
+                    AI hỗ trợ toàn bộ quy trình từ viết truyện đến xuất video, làm phim ngắn đơn giản và hiệu quả
+                </p>
+            </div>
+            
+            <!-- Features Grid -->
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div class="bg-white rounded-2xl p-8 shadow-soft card-hover">
+                    <div class="w-14 h-14 bg-primary-100 rounded-xl flex items-center justify-center mb-6">
+                        <i data-lucide="users" class="w-7 h-7 text-primary-600"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-primary-900 mb-3">Tạo nhân vật thông minh</h3>
+                    <p class="text-primary-600">
+                        Nhập mô tả nhân vật, AI tự tạo thiết lập, ngoại hình, tính cách. Quản lý được nhiều nhân vật, đáp ứng cốt truyện phức tạp.
+                    </p>
+                </div>
+                
+                <!-- Feature 2 -->
+                <div class="bg-white rounded-2xl p-8 shadow-soft card-hover">
+                    <div class="w-14 h-14 bg-primary-100 rounded-xl flex items-center justify-center mb-6">
+                        <i data-lucide="images" class="w-7 h-7 text-primary-600"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-primary-900 mb-3">Thư viện bối cảnh và đạo cụ</h3>
+                    <p class="text-primary-600">
+                        Thư viện tư liệu có sẵn phong phú, AI tạo bối cảnh và đạo cụ theo ý bạn. Thêm chỉ với một chạm, dựng nhanh thế giới truyện.
+                    </p>
+                </div>
+                
+                <!-- Feature 3 -->
+                <div class="bg-white rounded-2xl p-8 shadow-soft card-hover">
+                    <div class="w-14 h-14 bg-primary-100 rounded-xl flex items-center justify-center mb-6">
+                        <i data-lucide="layout-grid" class="w-7 h-7 text-primary-600"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-primary-900 mb-3">Sửa phân cảnh</h3>
+                    <p class="text-primary-600">
+                        Giao diện sửa phân cảnh trực quan, đặt được các thông số chuyên nghiệp như cỡ cảnh, góc máy, chuyển động máy, kiểm soát chính xác từng khung hình.
+                    </p>
+                </div>
+                
+                <!-- Feature 4 -->
+                <div class="bg-white rounded-2xl p-8 shadow-soft card-hover">
+                    <div class="w-14 h-14 bg-primary-100 rounded-xl flex items-center justify-center mb-6">
+                        <i data-lucide="video" class="w-7 h-7 text-primary-600"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-primary-900 mb-3">Ghép video một chạm</h3>
+                    <p class="text-primary-600">
+                        Tự khớp tư liệu theo kịch bản phân cảnh, tạo phim ngắn chất lượng cao. Hỗ trợ nhiều độ phân giải và định dạng xuất.
+                    </p>
+                </div>
+                
+                <!-- Feature 5 -->
+                <div class="bg-white rounded-2xl p-8 shadow-soft card-hover">
+                    <div class="w-14 h-14 bg-primary-100 rounded-xl flex items-center justify-center mb-6">
+                        <i data-lucide="settings" class="w-7 h-7 text-primary-600"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-primary-900 mb-3">Cấu hình AI linh hoạt</h3>
+                    <p class="text-primary-600">
+                        Kết nối nhiều model AI, cấu hình API Key linh hoạt. Kho mã có JSON mẫu trong thư mục «cau_hinh_trung_chuyen», nhập vào rồi thay bằng Key của bạn.
+                    </p>
+                </div>
+                
+                <!-- Feature 6 -->
+                <div class="bg-white rounded-2xl p-8 shadow-soft card-hover">
+                    <div class="w-14 h-14 bg-primary-100 rounded-xl flex items-center justify-center mb-6">
+                        <i data-lucide="folder-archive" class="w-7 h-7 text-primary-600"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-primary-900 mb-3">Nhập/xuất dự án</h3>
+                    <p class="text-primary-600">
+                        Xuất/nhập trọn dự án, tiện sao lưu và chia sẻ. Có sẵn nhiều dự án mẫu để làm quen nhanh.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Getting Started Section -->
+    <section id="getting-started" class="py-24 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Section Header -->
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold text-primary-900 mb-4">Bắt đầu nhanh</h2>
+                <p class="text-xl text-primary-600 max-w-2xl mx-auto">
+                    Bốn bước hoàn thành phim ngắn AI đầu tiên của bạn
+                </p>
+            </div>
+            
+            <!-- Steps -->
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- Step 1 -->
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-primary-500 text-white rounded-2xl flex items-center justify-center text-2xl font-bold mx-auto mb-6 shadow-soft">
+                        1
+                    </div>
+                    <h3 class="text-lg font-bold text-primary-900 mb-2">Tạo dự án</h3>
+                    <p class="text-primary-600 text-sm">
+                        Tải và cài xong, mở phần mềm, bấm «Tạo dự án», điền tên phim và giới thiệu
+                    </p>
+                </div>
+                
+                <!-- Step 2 -->
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-primary-500 text-white rounded-2xl flex items-center justify-center text-2xl font-bold mx-auto mb-6 shadow-soft">
+                        2
+                    </div>
+                    <h3 class="text-lg font-bold text-primary-900 mb-2">Tạo tư liệu</h3>
+                    <p class="text-primary-600 text-sm">
+                        Dùng AI tạo nhân vật, bối cảnh, đạo cụ; hoặc nhập tư liệu có sẵn từ thư viện cục bộ
+                    </p>
+                </div>
+                
+                <!-- Step 3 -->
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-primary-500 text-white rounded-2xl flex items-center justify-center text-2xl font-bold mx-auto mb-6 shadow-soft">
+                        3
+                    </div>
+                    <h3 class="text-lg font-bold text-primary-900 mb-2">Sửa phân cảnh</h3>
+                    <p class="text-primary-600 text-sm">
+                        Kéo dòng thời gian, đặt thông số đạo diễn, xem trước từng khung hình, tinh chỉnh chi tiết
+                    </p>
+                </div>
+                
+                <!-- Step 4 -->
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-primary-500 text-white rounded-2xl flex items-center justify-center text-2xl font-bold mx-auto mb-6 shadow-soft">
+                        4
+                    </div>
+                    <h3 class="text-lg font-bold text-primary-900 mb-2">Ghép và xuất</h3>
+                    <p class="text-primary-600 text-sm">
+                        Tạo video một chạm, chọn độ phân giải và định dạng rồi xuất, chia sẻ tác phẩm
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- AI relay / platform presets -->
+    <section id="ai-relay" class="py-24 bg-gradient-to-b from-primary-50 to-white border-t border-primary-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-14">
+                <h2 class="text-4xl font-bold text-primary-900 mb-4">AI và các trạm trung chuyển</h2>
+                <p class="text-xl text-primary-600 max-w-3xl mx-auto">
+                    Trong thư mục <code class="text-sm bg-primary-100 px-2 py-0.5 rounded text-primary-800">cau_hinh_trung_chuyen/</code> của kho GitHub có tập hợp cấu hình mẫu của các dịch vụ trung chuyển thường gặp, giúp bạn nhanh chóng tìm đúng trạm và sửa theo.
+                </p>
+            </div>
+
+            <div class="max-w-3xl mx-auto mb-12 bg-white rounded-2xl p-8 shadow-soft border border-primary-100">
+                <h3 class="text-lg font-bold text-primary-900 mb-3 flex items-center gap-2">
+                    <i data-lucide="book-open" class="w-5 h-5 text-primary-600"></i>
+                    Cách dùng
+                </h3>
+                <ol class="list-decimal list-inside space-y-2 text-primary-700 text-sm sm:text-base">
+                    <li>Mở thư mục trong kho mã: <a href="cau_hinh_trung_chuyen" target="_blank" rel="noopener noreferrer" class="text-primary-600 font-medium underline hover:text-primary-500">cau_hinh_trung_chuyen (GitHub)</a>, đọc trước tệp <code class="text-xs bg-primary-50 px-1.5 py-0.5 rounded">huong-dan-su-dung.txt</code> trong đó.</li>
+                    <li>Chọn tệp JSON của đúng nhà trung chuyển bạn đã mua dịch vụ (tên tệp chính là tên trạm), nhập vào phần cài đặt AI của ứng dụng hoặc điền tay theo từng trường.</li>
+                    <li>Thay <code class="text-xs bg-primary-50 px-1.5 py-0.5 rounded">api_key</code> của <strong class="text-primary-900">từng dịch vụ</strong> trong cấu hình bằng Key của chính bạn; nếu nhà trung chuyển cấp tên miền riêng cho <code class="text-xs bg-primary-50 px-1.5 py-0.5 rounded">base_url</code>, hãy sửa theo tài liệu của họ.</li>
+                    <li>Nếu danh sách model của trạm khác với mẫu, lấy trang quản trị của nhà cung cấp làm chuẩn, chọn hoặc điền trong ứng dụng ID model mà họ mở.</li>
+                </ol>
+            </div>
+
+            <div class="mb-14">
+                <h3 class="text-lg font-bold text-primary-900 mb-4 text-center">Tệp cấu hình mẫu (liên kết trực tiếp)</h3>
+                <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl mx-auto">
+                    <a href="https://raw.githubusercontent.com/mrbipss/LocalMiniDrama/main/%E5%90%84%E5%A4%A7%E5%B9%B3%E5%8F%B0%E4%B8%AD%E8%BD%AC%E7%AB%99%E9%85%8D%E7%BD%AE/302ai-302.json" target="_blank" rel="noopener noreferrer" class="github-card rounded-xl p-5 card-hover flex flex-col gap-2">
+                        <span class="font-semibold text-primary-900">302.AI (302ai-302.json)</span>
+                        <span class="text-sm text-primary-600">Bấm để mở JSON gốc trong trình duyệt, lưu lại rồi nhập hoặc sao chép các trường.</span>
+                    </a>
+                    <a href="https://raw.githubusercontent.com/mrbipss/LocalMiniDrama/main/%E5%90%84%E5%A4%A7%E5%B9%B3%E5%8F%B0%E4%B8%AD%E8%BD%AC%E7%AB%99%E9%85%8D%E7%BD%AE/%E4%BA%91%E9%9B%BEai.json" target="_blank" rel="noopener noreferrer" class="github-card rounded-xl p-5 card-hover flex flex-col gap-2">
+                        <span class="font-semibold text-primary-900">Yunwu AI (yunwu-ai.json)</span>
+                        <span class="text-sm text-primary-600">Tương tự, thay Key và địa chỉ theo nhu cầu.</span>
+                    </a>
+                    <a href="https://raw.githubusercontent.com/mrbipss/LocalMiniDrama/main/%E5%90%84%E5%A4%A7%E5%B9%B3%E5%8F%B0%E4%B8%AD%E8%BD%AC%E7%AB%99%E9%85%8D%E7%BD%AE/%E5%90%91%E9%87%8F.json" target="_blank" rel="noopener noreferrer" class="github-card rounded-xl p-5 card-hover flex flex-col gap-2">
+                        <span class="font-semibold text-primary-900">Xiangliang (vector.json)</span>
+                        <span class="text-sm text-primary-600">Tương tự.</span>
+                    </a>
+                    <a href="https://raw.githubusercontent.com/mrbipss/LocalMiniDrama/main/%E5%90%84%E5%A4%A7%E5%B9%B3%E5%8F%B0%E4%B8%AD%E8%BD%AC%E7%AB%99%E9%85%8D%E7%BD%AE/%E9%A3%9E%E5%84%BFapi-ffir.cn.json" target="_blank" rel="noopener noreferrer" class="github-card rounded-xl p-5 card-hover flex flex-col gap-2 sm:col-span-2 lg:col-span-1">
+                        <span class="font-semibold text-primary-900">Feier API (ffir-api.json)</span>
+                        <span class="text-sm text-primary-600">Tương tự.</span>
+                    </a>
+                    <a href="https://raw.githubusercontent.com/mrbipss/LocalMiniDrama/main/%E5%90%84%E5%A4%A7%E5%B9%B3%E5%8F%B0%E4%B8%AD%E8%BD%AC%E7%AB%99%E9%85%8D%E7%BD%AE/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.txt" target="_blank" rel="noopener noreferrer" class="github-card rounded-xl p-5 card-hover flex flex-col gap-2 sm:col-span-2">
+                        <span class="font-semibold text-primary-900">huong-dan-su-dung.txt</span>
+                        <span class="text-sm text-primary-600">Sau khi nhập, nhớ đổi Key của mọi mục thành của bạn; nếu khác với mẫu thì lấy tài liệu của nhà trung chuyển làm chuẩn.</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="max-w-3xl mx-auto bg-white rounded-2xl p-8 shadow-soft border border-accent-500/20">
+                <h3 class="text-lg font-bold text-primary-900 mb-3 flex items-center gap-2">
+                    <i data-lucide="image-plus" class="w-5 h-5 text-accent-600"></i>
+                    Ghi chú về Jimeng 2.0 / Seedream (Volcengine: ảnh từ ảnh · ảnh từ chữ)
+                </h3>
+                <div class="space-y-3 text-primary-700 text-sm sm:text-base leading-relaxed">
+                    <p>Trong cấu hình mẫu, các đường «Volcengine» của <strong class="text-primary-900">ảnh phân cảnh từ ảnh</strong> (<code class="text-xs bg-primary-50 px-1.5 py-0.5 rounded">storyboard_image</code>) và <strong class="text-primary-900">ảnh từ chữ</strong> (<code class="text-xs bg-primary-50 px-1.5 py-0.5 rounded">image</code>) dùng ID model <strong class="text-primary-900">dòng Seedream (Jimeng)</strong> của ByteDance, ví dụ <code class="text-xs bg-primary-50 px-1.5 py-0.5 rounded">doubao-seedream-4-0-250828</code>, <code class="text-xs bg-primary-50 px-1.5 py-0.5 rounded">doubao-seedream-4-5-251128</code>… Nếu bảng điều khiển của nhà trung chuyển vẫn ghi tên thương mại như «Jimeng 2.0», hãy lấy <strong class="text-primary-900">ID model họ thực sự mở</strong> làm chuẩn và giữ thống nhất giữa ứng dụng và JSON.</p>
+                    <p>Khi dùng loại đường này, hãy chắc chắn <code class="text-xs bg-primary-50 px-1.5 py-0.5 rounded">api_protocol</code> của mục đó là <code class="text-xs bg-primary-50 px-1.5 py-0.5 rounded">volcengine</code>, <code class="text-xs bg-primary-50 px-1.5 py-0.5 rounded">base_url</code>, <code class="text-xs bg-primary-50 px-1.5 py-0.5 rounded">endpoint</code> khớp với tài liệu của trạm trung chuyển; không dùng lẫn với các mục theo giao thức tương thích OpenAI.</p>
+                    <p><strong class="text-primary-900">Lưu ý độ phân giải:</strong> Seedream 4.5 trở lên yêu cầu số điểm ảnh đầu ra tối thiểu (diện tích tương đương khoảng 1920×1920). Ứng dụng tự phóng to kích thước nhỏ theo đúng tỉ lệ để đáp ứng API; nếu bạn tự đổi model hoặc kích thước mà vẫn lỗi, hãy xem thông báo trạm trung chuyển trả về hoặc dùng model mặc định trong mẫu.</p>
+                    <p class="text-sm text-primary-600">Phía video, nếu dùng dịch vụ «Jimeng» tương thích OpenAI tự dựng, hãy xem chương Jimeng AI API trong <code class="text-xs bg-primary-50 px-1.5 py-0.5 rounded">backend-node/README.md</code> của kho mã.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Download Section -->
+    <section id="download" class="py-24 bg-gradient-to-br from-primary-600 to-primary-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <h2 class="text-4xl font-bold text-white mb-6">Tải về dùng thử ngay</h2>
+                <p class="text-xl text-primary-100 mb-10 max-w-2xl mx-auto">
+                    Hoàn toàn miễn phí, mã nguồn mở. Hỗ trợ Windows, macOS, Linux
+                </p>
+                
+                <!-- Download Buttons -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
+                    <a href="https://github.com/mrbipss/LocalMiniDrama/releases/download/v1.2.10/LocalMiniDrama.1.2.10.exe"
+                       class="bg-white text-primary-700 px-8 py-4 rounded-xl font-semibold text-lg flex items-center gap-3 shadow-soft hover:shadow-soft-lg transition-all hover:-translate-y-1"
+                       download>
+                        <i data-lucide="monitor" class="w-6 h-6"></i>
+                        Bản Windows
+                    </a>
+                    <a href="https://github.com/mrbipss/LocalMiniDrama/releases/download/v1.2.10/LocalMiniDrama-1.2.10-mac-arm64.dmg"
+                       class="bg-white text-primary-700 px-8 py-4 rounded-xl font-semibold text-lg flex items-center gap-3 shadow-soft hover:shadow-soft-lg transition-all hover:-translate-y-1"
+                       download>
+                        <i data-lucide="apple" class="w-6 h-6"></i>
+                        Bản macOS (Apple Silicon)
+                    </a>
+                    <a href="https://github.com/mrbipss/LocalMiniDrama/releases/download/v1.2.10/LocalMiniDrama-1.2.10-mac-x64.dmg"
+                       class="bg-white text-primary-700 px-8 py-4 rounded-xl font-semibold text-lg flex items-center gap-3 shadow-soft hover:shadow-soft-lg transition-all hover:-translate-y-1"
+                       download>
+                        <i data-lucide="apple" class="w-6 h-6"></i>
+                        Bản macOS (Intel)
+                    </a>
+                </div>
+                
+                <!-- Alternative Download -->
+                <div class="space-y-2">
+                    <p class="text-primary-200 text-sm">
+                    </p>
+                    <p class="text-primary-200 text-sm">
+                        Ổ đĩa mạng dự phòng: <a href="https://pan.baidu.com/s/1qeyrmlom1f_LTCODpcpVHA?pwd=688z" target="_blank" class="text-white underline hover:no-underline">Baidu Netdisk</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tech Stack / Support Section -->
+    <section class="py-24 bg-primary-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-primary-900 mb-4">Công nghệ sử dụng</h2>
+                <p class="text-primary-600">Xây dựng trên công nghệ frontend hiện đại</p>
+            </div>
+            
+            <div class="flex flex-wrap items-center justify-center gap-8">
+                <div class="flex items-center gap-2 text-primary-600">
+                    <i data-lucide="file-code" class="w-6 h-6"></i>
+                    <span class="font-medium">Vue 3</span>
+                </div>
+                <div class="flex items-center gap-2 text-primary-600">
+                    <i data-lucide="box" class="w-6 h-6"></i>
+                    <span class="font-medium">Element Plus</span>
+                </div>
+                <div class="flex items-center gap-2 text-primary-600">
+                    <i data-lucide="cpu" class="w-6 h-6"></i>
+                    <span class="font-medium">AI Integration</span>
+                </div>
+                <div class="flex items-center gap-2 text-primary-600">
+                    <i data-lucide="database" class="w-6 h-6"></i>
+                    <span class="font-medium">SQLite</span>
+                </div>
+                <div class="flex items-center gap-2 text-primary-600">
+                    <i data-lucide="git-branch" class="w-6 h-6"></i>
+                    <span class="font-medium">Open Source</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-primary-900 text-primary-200 py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid md:grid-cols-3 gap-8 mb-8">
+                <!-- Brand -->
+                <div>
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl flex items-center justify-center">
+                            <i data-lucide="film" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div>
+                            <span class="font-bold text-lg text-white">LocalMiniStudio</span>
+                            <span class="text-xs text-primary-400 block">Phim ngắn AI</span>
+                        </div>
+                    </div>
+                    <p class="text-sm text-primary-300">
+                        Công cụ sáng tác phim ngắn bằng AI, để ai cũng dễ dàng làm được phim ngắn chuyên nghiệp.
+                    </p>
+                </div>
+                
+                <!-- Links -->
+                <div>
+                    <h4 class="font-semibold text-white mb-4">Liên kết liên quan</h4>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="https://github.com/mrbipss/LocalMiniDrama" class="hover:text-white transition-colors">Kho GitHub</a></li>
+                        <li><a href="cau_hinh_trung_chuyen" class="hover:text-white transition-colors">Cấu hình trạm trung chuyển</a></li>
+                        <li><a href="https://github.com/mrbipss/LocalMiniDrama/releases" class="hover:text-white transition-colors">Bản phát hành</a></li>
+                        <li><a href="https://github.com/mrbipss/LocalMiniDrama/issues" class="hover:text-white transition-colors">Báo lỗi</a></li>
+                        <li><a href="https://github.com/mrbipss/LocalMiniDrama/discussions" class="hover:text-white transition-colors">Thảo luận cộng đồng</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Contact -->
+                <div>
+                    <h4 class="font-semibold text-white mb-4">Liên hệ</h4>
+                    <ul class="space-y-2 text-sm">
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Copyright -->
+            <div class="border-t border-primary-800 pt-8 text-center text-sm text-primary-400">
+                <p>&copy; <span id="year"></span> LocalMiniStudio. Mã nguồn mở theo giấy phép MIT.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+        
+        // Mobile menu toggle
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+        
+        // Set current year
+        document.getElementById('year').textContent = new Date().getFullYear();
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    </script>
+
+
+</body>
+</html>

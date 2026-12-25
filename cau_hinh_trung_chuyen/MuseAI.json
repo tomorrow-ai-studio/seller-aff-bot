@@ -1,0 +1,93 @@
+[
+  {
+    "service_type": "text",
+    "provider": "museai",
+    "api_protocol": "",
+    "name": "MuseAI văn bản",
+    "base_url": "https://museai.vn/v1",
+    "api_key": "",
+    "model": [
+      "muse-spark"
+    ],
+    "default_model": "muse-spark",
+    "endpoint": "/chat/completions",
+    "query_endpoint": "",
+    "priority": 0,
+    "is_default": false,
+    "is_active": true,
+    "settings": null
+  },
+  {
+    "service_type": "image",
+    "provider": "museai",
+    "api_protocol": "museai",
+    "name": "MuseAI tạo ảnh",
+    "base_url": "https://museai.vn/v1",
+    "api_key": "",
+    "model": [
+      "muse-image-native"
+    ],
+    "default_model": "muse-image-native",
+    "endpoint": "/images/generations",
+    "query_endpoint": "",
+    "priority": 0,
+    "is_default": false,
+    "is_active": true,
+    "settings": null
+  },
+  {
+    "service_type": "storyboard_image",
+    "provider": "museai",
+    "api_protocol": "museai",
+    "name": "MuseAI ảnh phân cảnh",
+    "base_url": "https://museai.vn/v1",
+    "api_key": "",
+    "model": [
+      "muse-image-native"
+    ],
+    "default_model": "muse-image-native",
+    "endpoint": "/images/generations",
+    "query_endpoint": "",
+    "priority": 0,
+    "is_default": false,
+    "is_active": true,
+    "settings": null
+  },
+  {
+    "service_type": "video",
+    "provider": "museai",
+    "api_protocol": "museai",
+    "name": "MuseAI tạo video",
+    "base_url": "https://museai.vn/v1",
+    "api_key": "",
+    "model": [
+      "muse-video-10s",
+      "muse-video-2"
+    ],
+    "default_model": "muse-video-10s",
+    "endpoint": "/api/v2/jobs",
+    "query_endpoint": "/jobs/{taskId}",
+    "priority": 0,
+    "is_default": false,
+    "is_active": true,
+    "settings": null
+  },
+  {
+    "service_type": "tts",
+    "provider": "museai",
+    "api_protocol": "",
+    "name": "MuseAI giọng đọc",
+    "base_url": "https://museai.vn/v1",
+    "api_key": "",
+    "model": [
+      "muse-tts-1"
+    ],
+    "default_model": "muse-tts-1",
+    "endpoint": "/audio/speech",
+    "query_endpoint": "",
+    "priority": 0,
+    "is_default": false,
+    "is_active": true,
+    "settings": null
+  }
+]

@@ -1,0 +1,35 @@
+/* Giao diện chung cho Vue Flow (canvas dự án và canvas tự do) */
+.paper-flow { background: var(--bg-inner); }
+.paper-flow .vue-flow__background circle { fill: var(--border-muted); }
+.paper-flow .vue-flow__edge-path,
+.paper-flow .vue-flow__connection-path { stroke: var(--ink-line); }
+.paper-flow .vue-flow__edge-path { stroke-width: 1.5; }
+.paper-flow .vue-flow__edge.selected .vue-flow__edge-path { stroke: var(--accent); stroke-width: 2.5; }
+.paper-flow .vue-flow__edge-text { fill: var(--text-primary); }
+.paper-flow .vue-flow__edge-textbg { fill: var(--bg-card); }
+.paper-flow .vue-flow__handle {
+  width: 9px;
+  height: 9px;
+  background: var(--bg-card);
+  border: 2px solid var(--ink-line);
+}
+.paper-flow .vue-flow__controls {
+  box-shadow: none;
+  border: 2px solid var(--ink-line);
+  border-radius: 2px;
+  background: var(--bg-card);
+}
+.paper-flow .vue-flow__controls-button {
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+.paper-flow .vue-flow__controls-button:hover { background: var(--bg-hover); }
+.paper-flow .vue-flow__controls-button svg { fill: currentColor; }
+.paper-flow .vue-flow__minimap {
+  background: var(--bg-card);
+  border: 2px solid var(--ink-line);
+  border-radius: 2px;
+}
+.paper-flow .vue-flow__minimap-node { fill: var(--text-subtle); stroke: none; }
+.paper-flow .vue-flow__minimap-mask { fill: color-mix(in srgb, var(--bg-page) 70%, transparent); }

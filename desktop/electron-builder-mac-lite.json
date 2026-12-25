@@ -1,0 +1,42 @@
+{
+  "appId": "com.videobanhang.desktop",
+  "productName": "VideoBanHang",
+  "directories": {
+    "output": "release"
+  },
+  "publish": null,
+  "files": [
+    "main.js",
+    "shell-path.js",
+    "package.json",
+    "backend-app/**/*",
+    "node_modules/**/*"
+  ],
+  "asar": false,
+  "extraResources": [
+    {
+      "from": "frontweb-dist",
+      "to": "frontweb/dist",
+      "filter": ["**/*"]
+    },
+    {
+      "from": "ffmpeg-mac/${arch}",
+      "to": "ffmpeg",
+      "filter": ["**/*"]
+    }
+  ],
+  "mac": {
+    "target": [
+      { "target": "dmg", "arch": ["x64", "arm64"] }
+    ],
+    "category": "public.app-category.entertainment",
+    "icon": null,
+    "identity": "-",
+    "hardenedRuntime": false,
+    "gatekeeperAssess": false
+  },
+  "dmg": {
+    "title": "${productName} Lite ${version}",
+    "artifactName": "${productName}-Lite-${version}-mac-${arch}.dmg"
+  }
+}

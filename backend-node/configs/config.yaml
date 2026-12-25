@@ -1,0 +1,51 @@
+app:
+  name: Video Bán Hàng API
+  version: 1.0.0
+  debug: true
+  language: zh
+server:
+  port: 5680
+  host: 127.0.0.1
+  cors_origins:
+    - http://localhost:3014
+  read_timeout: 600
+  write_timeout: 600
+  insecure_tls: true
+database:
+  type: sqlite
+  path: ./data/drama_generator.db
+  max_idle: 10
+  max_open: 100
+storage:
+  type: local
+  local_path: ./data/storage
+  base_url: http://localhost:5680/static
+# Tổng thời gian chờ hỏi trạng thái tác vụ video bất đồng bộ (phút); bỏ trống hoặc ≤0 thì mặc định 30
+video:
+  generation_timeout_minutes: 30
+ai:
+  default_text_provider: openai
+  default_image_provider: openai
+  default_video_provider: doubao
+style:
+  default_style: ''
+  default_role_style: full body and face clearly visible, character centered, consistent facial features, high detail, masterpiece, best quality
+  default_scene_style: wide establishing shot, highly detailed environment, sharp focus, rich atmosphere, masterpiece, best quality
+  default_prop_style: object centered, clean simple background, studio lighting, sharp focus, high detail, masterpiece, best quality
+  default_image_ratio: '9:16'
+  default_video_ratio: '9:16'
+  default_prop_ratio: '1:1'
+  default_image_size: 1024x1024
+# Thư mục cài giọng đọc VieNeu; cấu hình giọng ở trang Cấu hình AI được ưu tiên hơn
+voice:
+  vieneu_home: /Users/nchien/JOB/Lam-Phim/data
+vendor_lock:
+  enabled: false
+  config_file: ai-configs-qudao.json
+image_proxy:
+  expire_hours: 2   # điều chỉnh theo TTL thực tế của dịch vụ lưu ảnh
+  use_for_video: true
+  # Thời gian chờ tải ảnh lên dịch vụ lưu ảnh (giây), tránh treo lâu khi mạng không thông
+  upload_timeout_seconds: 180
+  upload_max_attempts: 2
+  # upload_url: https://imageproxy.zhongzhuan.chat/api/upload
