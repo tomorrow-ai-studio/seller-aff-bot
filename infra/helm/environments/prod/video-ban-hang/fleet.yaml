@@ -1,0 +1,6 @@
+defaultNamespace: seller-aff-bot
+helm:
+  releaseName: video-ban-hang
+  chart: ../../../charts/video-ban-hang
+  valuesFiles:
+    - values.yaml

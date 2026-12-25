@@ -1,0 +1,54 @@
+{{- if .Values.ingress.enabled }}
+{{- $fullname := include "studio.fullname" . }}
+{{- $i := .Values.ingress }}
+{{- $tlsSecret := $i.tls.secretName | default (printf "%s-tls" $fullname) }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "studio.labels" . | nindent 4 }}
+  annotations:
+    {{- if and $i.tls.enabled $i.tls.clusterIssuer }}
+    cert-manager.io/cluster-issuer: {{ $i.tls.clusterIssuer }}
+    {{- end }}
+    {{- with $i.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  ingressClassName: {{ $i.className }}
+  {{- if $i.tls.enabled }}
+  tls:
+    - hosts:
+        - {{ $i.host | quote }}
+        {{- with $i.litellmHost }}
+        - {{ . | quote }}
+        {{- end }}
+      secretName: {{ $tlsSecret }}
+  {{- end }}
+  rules:
+    - host: {{ $i.host | quote }}
+      http:
+        paths:
+          {{- if .Values.components.api.enabled }}
+          - path: /api
+            pathType: Prefix
+            backend:
+              service: { name: {{ $fullname }}-api, port: { name: http } }
+          {{- end }}
+          {{- if .Values.components.ui.enabled }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: {{ $fullname }}-ui, port: { name: http } }
+          {{- end }}
+    {{- if and $i.litellmHost .Values.litellm.enabled }}
+    - host: {{ $i.litellmHost | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: {{ $fullname }}-litellm, port: { name: http } }
+    {{- end }}
+{{- end }}

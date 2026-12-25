@@ -1,0 +1,9 @@
+# Bundle Fleet: hạ tầng môi trường dev
+defaultNamespace: studio-dev
+helm:
+  releaseName: studio-infra
+  chart: ../../../charts/studio-infra
+  valuesFiles:
+    - values.yaml
+  # Job schema của Temporal / setup MinIO
+  waitForJobs: false

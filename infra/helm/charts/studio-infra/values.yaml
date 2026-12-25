@@ -1,0 +1,110 @@
+# =====================================================================
+# studio-infra: Postgres + MinIO + Temporal cho MỘT môi trường (namespace)
+# Yêu cầu trước: CloudNativePG operator đã cài trong cluster
+#   (xem environments/_platform/cnpg-operator)
+# =====================================================================
+
+# ---------------- Postgres (CloudNativePG) ----------------
+postgres:
+  enabled: true
+  # Tên cố định để các chart khác tham chiếu:
+  #   service ghi:  <clusterName>-rw:5432
+  #   secret app:   <clusterName>-app  (keys: username, password, uri, host, port, dbname)
+  clusterName: studio-pg
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:17
+  storage:
+    size: 10Gi
+    storageClass: ""          # "" = default storageClass của cluster (k3s: local-path)
+  # DB chính của app + user sở hữu (CNPG tự sinh mật khẩu vào secret <clusterName>-app)
+  appDatabase: studio
+  appOwner: studio
+  # Các DB phụ, cùng owner (tạo bằng CRD Database của CNPG)
+  extraDatabases:
+    - temporal
+    - temporal_visibility
+    - litellm
+  parameters:
+    max_connections: "200"
+    shared_buffers: "256MB"
+  resources: {}
+  monitoring:
+    enablePodMonitor: false   # bật khi đã cài Rancher Monitoring (Prometheus Operator)
+
+# ---------------- MinIO (S3 object storage) ----------------
+minio:
+  enabled: true
+  # LƯU Ý: nên ghim tag RELEASE.xxxx cụ thể thay vì latest.
+  image: quay.io/minio/minio:latest
+  imagePullPolicy: IfNotPresent
+  # Secret tạo sẵn (scripts/create-secrets.sh), keys: rootUser, rootPassword
+  existingSecret: studio-s3
+  storage:
+    size: 50Gi
+    storageClass: ""
+  buckets:
+    - studio
+  # Xoá tự động file tạm / take không được chọn (theo prefix), đơn vị ngày. 0 = tắt
+  lifecycle:
+    tmpPrefix: "tmp/"
+    tmpExpireDays: 7
+  resources: {}
+  ingress:
+    enabled: false
+    className: traefik
+    annotations: {}
+    consoleHost: ""           # vd: minio-dev.example.com
+    tls:
+      enabled: false
+      clusterIssuer: ""
+      secretName: ""
+
+# ---------------- Temporal (subchart chính thức) ----------------
+# Tham khảo đầy đủ: helm show values temporal/temporal --version 1.10.0
+temporal:
+  enabled: true
+  fullnameOverride: studio-temporal      # => frontend: studio-temporal-frontend:7233
+  server:
+    replicaCount: 1
+    config:
+      persistence:
+        defaultStore: default
+        visibilityStore: visibility
+        # KHÔNG đổi được sau lần deploy đầu tiên
+        numHistoryShards: 512
+        datastores:
+          default:
+            sql:
+              pluginName: postgres12
+              databaseName: temporal
+              connectAddr: "studio-pg-rw:5432"
+              connectProtocol: tcp
+              user: studio
+              existingSecret: studio-pg-app
+              secretKey: password
+              createDatabase: false     # DB do CNPG tạo
+              manageSchema: true
+              maxConns: 20
+              maxIdleConns: 20
+              maxConnLifetime: "1h"
+          visibility:
+            sql:
+              pluginName: postgres12
+              databaseName: temporal_visibility
+              connectAddr: "studio-pg-rw:5432"
+              connectProtocol: tcp
+              user: studio
+              existingSecret: studio-pg-app
+              secretKey: password
+              createDatabase: false
+              manageSchema: true
+              maxConns: 10
+              maxIdleConns: 10
+              maxConnLifetime: "1h"
+  schema:
+    # Bắt buộc false khi deploy bằng Rancher Fleet (theo khuyến cáo của chart)
+    useHelmHooks: false
+  web:
+    enabled: true
+    ingress:
+      enabled: false

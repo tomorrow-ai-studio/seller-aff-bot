@@ -1,0 +1,56 @@
+{{- $fullname := include "studio.fullname" . }}
+{{- $rj := .Values.renderJob }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $fullname }}-config
+  labels:
+    {{- include "studio.labels" . | nindent 4 }}
+data:
+  pipeline.yaml: |
+    {{- toYaml .Values.pipeline | nindent 4 }}
+  # Mẫu Job render: worker-render điền metadata.name, command/args, env theo từng shot/project.
+  render-job.yaml: |
+    apiVersion: batch/v1
+    kind: Job
+    metadata:
+      generateName: {{ $fullname }}-render-
+      labels:
+        app.kubernetes.io/part-of: ai-video-studio
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: render-job
+    spec:
+      backoffLimit: {{ $rj.backoffLimit }}
+      activeDeadlineSeconds: {{ $rj.activeDeadlineSeconds }}
+      ttlSecondsAfterFinished: {{ $rj.ttlSecondsAfterFinished }}
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/instance: {{ .Release.Name }}
+            app.kubernetes.io/component: render-job
+        spec:
+          restartPolicy: Never
+          {{- with $rj.runtimeClassName }}
+          runtimeClassName: {{ . }}
+          {{- end }}
+          {{- with .Values.global.imagePullSecrets }}
+          imagePullSecrets:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with $rj.nodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with $rj.tolerations }}
+          tolerations:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          containers:
+            - name: render
+              image: {{ $rj.image | default (include "studio.image" (dict "root" . "image" "studio-renderer")) }}
+              envFrom:
+                - secretRef: { name: {{ .Values.connections.providerKeysSecret }} }
+              env:
+                {{- include "studio.commonEnv" . | nindent 16 }}
+              resources:
+                {{- toYaml $rj.resources | nindent 16 }}

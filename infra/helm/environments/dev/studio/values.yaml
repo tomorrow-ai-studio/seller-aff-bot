@@ -1,0 +1,24 @@
+global:
+  environment: dev
+  imageTag: dev
+  imagePullPolicy: Always
+  logLevel: debug
+ingress:
+  host: studio-dev.vodka.bid                  # ĐỔI theo domain thật
+  tls: { enabled: true, clusterIssuer: letsencrypt-prod }
+connections:
+  s3:
+    publicEndpoint: https://minio-dev.vodka.bid
+pipeline:
+  steps:
+    # dev: dùng model rẻ cho mọi bước văn bản
+    idea_scoring: { model: openrouter/google/gemini-2.5-flash, approval: true }
+    script:       { model: openrouter/google/gemini-2.5-flash, approval: true, temperature: 0.8 }
+    character:    { llm: openrouter/google/gemini-2.5-flash, image: fal/flux-schnell, approval: true }
+    scene:        { image: fal/flux-schnell, approval: true }
+    storyboard:   { model: openrouter/google/gemini-2.5-flash, approval: true }
+    tts:          { provider: elevenlabs }
+    shot_video:   { provider: kling, approval: per_shot }
+    edit:         { engine: remotion }
+  budgets:
+    perProjectUSD: 3

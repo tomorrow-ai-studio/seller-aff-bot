@@ -1,0 +1,77 @@
+{{- if .Values.litellm.enabled }}
+{{- $fullname := include "studio.fullname" . }}
+{{- $l := .Values.litellm }}
+{{- $pg := .Values.connections.postgres }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $fullname }}-litellm
+  labels:
+    {{- include "studio.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    {{- toYaml $l.config | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-litellm
+  labels:
+    {{- include "studio.labels" . | nindent 4 }}
+    app.kubernetes.io/component: litellm
+spec:
+  replicas: {{ $l.replicas }}
+  selector:
+    matchLabels:
+      {{- include "studio.selector" (dict "root" . "name" "litellm") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "studio.labels" . | nindent 8 }}
+        app.kubernetes.io/component: litellm
+      annotations:
+        checksum/config: {{ toYaml $l.config | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: litellm
+          image: {{ $l.image }}
+          args: ["--config", "/app/config.yaml", "--port", "4000"]
+          envFrom:
+            - secretRef: { name: {{ .Values.connections.providerKeysSecret }} }
+          env:
+            - name: PG_USER
+              valueFrom: { secretKeyRef: { name: {{ $pg.secret }}, key: username } }
+            - name: PG_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ $pg.secret }}, key: password } }
+            - name: DATABASE_URL
+              value: "postgresql://$(PG_USER):$(PG_PASSWORD)@{{ $pg.host }}:{{ $pg.port }}/{{ $l.database }}"
+          ports:
+            - { name: http, containerPort: 4000 }
+          readinessProbe:
+            httpGet: { path: /health/readiness, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health/liveliness, port: http }
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          resources:
+            {{- toYaml $l.resources | nindent 12 }}
+          volumeMounts:
+            - { name: config, mountPath: /app/config.yaml, subPath: config.yaml, readOnly: true }
+      volumes:
+        - name: config
+          configMap: { name: {{ $fullname }}-litellm }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-litellm
+  labels:
+    {{- include "studio.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "studio.selector" (dict "root" . "name" "litellm") | nindent 4 }}
+  ports:
+    - { name: http, port: 4000, targetPort: http }
+{{- end }}

@@ -1,0 +1,9 @@
+global:
+  environment: staging
+  imageTag: "0.1.0-rc"                        # tag release candidate
+ingress:
+  host: studio-staging.vodka.bid              # ĐỔI theo domain thật
+  tls: { enabled: true, clusterIssuer: letsencrypt-prod }
+pipeline:
+  budgets:
+    perProjectUSD: 10

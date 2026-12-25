@@ -1,0 +1,7 @@
+# Bundle Fleet: ứng dụng môi trường staging
+defaultNamespace: studio-staging
+helm:
+  releaseName: studio
+  chart: ../../../charts/studio
+  valuesFiles:
+    - values.yaml

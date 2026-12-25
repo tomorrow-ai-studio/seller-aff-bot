@@ -1,0 +1,44 @@
+{{- if .Values.postgres.enabled }}
+{{- $pg := .Values.postgres }}
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ $pg.clusterName }}
+  labels:
+    {{- include "studio-infra.labels" . | nindent 4 }}
+spec:
+  instances: {{ $pg.instances }}
+  imageName: {{ $pg.imageName }}
+  storage:
+    size: {{ $pg.storage.size }}
+    {{- with $pg.storage.storageClass }}
+    storageClass: {{ . }}
+    {{- end }}
+  bootstrap:
+    initdb:
+      database: {{ $pg.appDatabase }}
+      owner: {{ $pg.appOwner }}
+  postgresql:
+    parameters:
+      {{- toYaml $pg.parameters | nindent 6 }}
+  {{- with $pg.resources }}
+  resources:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  monitoring:
+    enablePodMonitor: {{ $pg.monitoring.enablePodMonitor }}
+{{- range $db := $pg.extraDatabases }}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: {{ $pg.clusterName }}-{{ $db | replace "_" "-" }}
+  labels:
+    {{- include "studio-infra.labels" $ | nindent 4 }}
+spec:
+  name: {{ $db }}
+  owner: {{ $pg.appOwner }}
+  cluster:
+    name: {{ $pg.clusterName }}
+{{- end }}
+{{- end }}

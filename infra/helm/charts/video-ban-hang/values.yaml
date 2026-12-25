@@ -1,0 +1,44 @@
+image:
+  repository: ghcr.io/your-org/video-ban-hang   # ĐỔI theo registry thật
+  tag: latest
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# SQLite + file lưu cục bộ => chỉ chạy 1 replica
+resources:
+  requests: { cpu: 100m, memory: 256Mi }
+  limits: { memory: 2Gi }
+
+env: {}            # biến môi trường thêm, ví dụ DEBUG: "1"
+existingSecret: "" # Secret có sẵn, được nạp toàn bộ làm env (API key...)
+
+persistence:
+  enabled: true
+  size: 10Gi
+  storageClass: ""
+  accessMode: ReadWriteOnce
+
+service:
+  port: 80
+
+ingress:
+  enabled: true
+  className: traefik
+  host: video.vodka.bid          # ĐỔI theo domain thật
+  annotations: {}
+  tls:
+    enabled: true
+    clusterIssuer: letsencrypt-prod
+
+# Ghi đè lên files/config.yaml (merge sâu). host/port/đường dẫn dữ liệu đã chỉnh cho container.
+config:
+  app:
+    debug: false
+  server:
+    host: 0.0.0.0
+    port: 5680
+    cors_origins: []
+  database:
+    path: ./data/drama_generator.db
+  storage:
+    local_path: ./data/storage

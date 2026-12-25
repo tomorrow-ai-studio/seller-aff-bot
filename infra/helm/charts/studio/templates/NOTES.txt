@@ -1,0 +1,11 @@
+AI Video Studio [{{ .Values.global.environment }}] đã được triển khai vào namespace {{ .Release.Namespace }}.
+
+{{- if .Values.ingress.enabled }}
+UI:  http{{ if .Values.ingress.tls.enabled }}s{{ end }}://{{ .Values.ingress.host }}/
+API: http{{ if .Values.ingress.tls.enabled }}s{{ end }}://{{ .Values.ingress.host }}/api
+{{- end }}
+
+Kiểm tra:
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+Temporal UI (port-forward):
+  kubectl -n {{ .Release.Namespace }} port-forward svc/studio-temporal-web 8080:8080

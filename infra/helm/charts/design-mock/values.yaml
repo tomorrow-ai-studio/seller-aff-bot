@@ -1,0 +1,36 @@
+# Hai chế độ:
+#  - image (khuyến nghị): image build từ design-system/Dockerfile, đã push lên registry
+#  - configmap: không cần registry - nginx chính thức + file site nằm trong ConfigMap
+#    (scripts/deploy-mock.sh tự copy design-system vào charts/design-mock/site/)
+mode: configmap
+
+image:
+  repository: ghcr.io/your-org/studio-design-mock
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Dùng cho mode=configmap
+baseImage: docker.io/nginxinc/nginx-unprivileged:1.27-alpine
+
+replicas: 1
+resources:
+  requests: { cpu: 10m, memory: 16Mi }
+  limits: { memory: 64Mi }
+
+ingress:
+  enabled: true
+  # Cluster hiện expose *.vodka.bid qua Cloudflare Tunnel (DNS + TLS do Cloudflare lo).
+  # Dùng traefik + tls.enabled=true nếu đi qua ingress nội bộ với cert-manager.
+  className: cloudflare-tunnel
+  host: mock-aivideocreator.vodka.bid
+  annotations:
+    cloudflare-tunnel-ingress-controller.strrl.dev/disable-chunked-encoding: "true"
+  tls:
+    enabled: false
+    clusterIssuer: ""
+    secretName: design-mock-tls
+  # Bảo vệ bằng basic auth (Traefik middleware - chỉ có tác dụng với className traefik). Secret tạo sẵn: htpasswd -> key "users"
+  basicAuth:
+    enabled: false
+    secret: design-mock-auth

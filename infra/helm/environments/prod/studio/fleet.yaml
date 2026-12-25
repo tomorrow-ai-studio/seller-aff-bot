@@ -1,0 +1,7 @@
+# Bundle Fleet: ứng dụng môi trường prod
+defaultNamespace: studio-prod
+helm:
+  releaseName: studio
+  chart: ../../../charts/studio
+  valuesFiles:
+    - values.yaml

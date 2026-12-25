@@ -1,0 +1,33 @@
+global:
+  environment: prod
+  imageTag: "0.1.0"                           # luôn ghim tag cụ thể ở prod
+ingress:
+  host: studio.vodka.bid                      # ĐỔI theo domain thật
+  tls: { enabled: true, clusterIssuer: letsencrypt-prod }
+components:
+  api:
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 6, targetCPU: 70 }
+  ui:
+    replicas: 2
+  worker-llm:
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 8, targetCPU: 70 }
+  worker-media:
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 8, targetCPU: 70 }
+  worker-render:
+    replicas: 2
+litellm:
+  replicas: 2
+renderJob:
+  # Bật khi có GPU node (đã cài NVIDIA device plugin + gắn label/taint)
+  # nodeSelector: { gpu: "true" }
+  # tolerations: [{ key: nvidia.com/gpu, operator: Exists, effect: NoSchedule }]
+  # runtimeClassName: nvidia
+  # resources:
+  #   requests: { cpu: "4", memory: 16Gi }
+  #   limits: { memory: 24Gi, nvidia.com/gpu: 1 }
+  resources:
+    requests: { cpu: "2", memory: 4Gi }
+    limits: { memory: 8Gi }
+pipeline:
+  budgets:
+    perProjectUSD: 20

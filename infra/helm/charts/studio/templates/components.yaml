@@ -1,0 +1,169 @@
+{{- $root := . }}
+{{- $fullname := include "studio.fullname" . }}
+{{- range $name, $c := .Values.components }}
+{{- if $c.enabled }}
+{{- $sel := dict "root" $root "name" $name }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $fullname }}-{{ $name }}
+  labels:
+    {{- include "studio.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+automountServiceAccountToken: {{ $c.canCreateJobs | default false }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-{{ $name }}
+  labels:
+    {{- include "studio.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+spec:
+  {{- if not $c.autoscaling.enabled }}
+  replicas: {{ $c.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "studio.selector" $sel | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "studio.labels" $root | nindent 8 }}
+        app.kubernetes.io/component: {{ $name }}
+      annotations:
+        checksum/config: {{ include (print $root.Template.BasePath "/configmap.yaml") $root | sha256sum }}
+    spec:
+      serviceAccountName: {{ $fullname }}-{{ $name }}
+      securityContext:
+        {{- toYaml $root.Values.global.podSecurityContext | nindent 8 }}
+      {{- with $root.Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $c.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $c.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "studio.image" (dict "root" $root "image" $c.image "tag" $c.tag) }}
+          imagePullPolicy: {{ $root.Values.global.imagePullPolicy }}
+          {{- with $c.args }}
+          args:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- if $c.providerKeys }}
+          envFrom:
+            - secretRef: { name: {{ $root.Values.connections.providerKeysSecret }} }
+          {{- end }}
+          env:
+            {{- include "studio.commonEnv" $root | nindent 12 }}
+            - name: COMPONENT
+              value: {{ $name | quote }}
+            {{- with $c.taskQueue }}
+            - name: TEMPORAL_TASK_QUEUE
+              value: {{ . | quote }}
+            {{- end }}
+            {{- range $k, $v := $c.env }}
+            - name: {{ $k }}
+              value: {{ $v | quote }}
+            {{- end }}
+          {{- if $c.port }}
+          ports:
+            - name: http
+              containerPort: {{ $c.port }}
+          readinessProbe:
+            httpGet: { path: {{ $c.healthPath | default "/" }}, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: {{ $c.healthPath | default "/" }}, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          {{- end }}
+          resources:
+            {{- toYaml $c.resources | nindent 12 }}
+          volumeMounts:
+            - { name: config, mountPath: /etc/studio, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: config
+          configMap: { name: {{ $fullname }}-config }
+        - name: tmp
+          emptyDir: {}
+{{- if $c.port }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-{{ $name }}
+  labels:
+    {{- include "studio.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+spec:
+  selector:
+    {{- include "studio.selector" $sel | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $c.port }}
+      targetPort: http
+{{- end }}
+{{- if $c.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $fullname }}-{{ $name }}
+  labels:
+    {{- include "studio.labels" $root | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $fullname }}-{{ $name }}
+  minReplicas: {{ $c.autoscaling.minReplicas }}
+  maxReplicas: {{ $c.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: {{ $c.autoscaling.targetCPU }} }
+{{- end }}
+{{- if $c.canCreateJobs }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $fullname }}-{{ $name }}-jobs
+  labels:
+    {{- include "studio.labels" $root | nindent 4 }}
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "watch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $fullname }}-{{ $name }}-jobs
+  labels:
+    {{- include "studio.labels" $root | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $fullname }}-{{ $name }}-jobs
+subjects:
+  - kind: ServiceAccount
+    name: {{ $fullname }}-{{ $name }}
+    namespace: {{ $root.Release.Namespace }}
+{{- end }}
+{{- end }}
+{{- end }}

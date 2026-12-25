@@ -1,0 +1,129 @@
+{{- $name := .Release.Name }}
+{{- $labels := dict "app.kubernetes.io/name" "design-mock" "app.kubernetes.io/instance" .Release.Name "app.kubernetes.io/part-of" "ai-video-studio" }}
+{{- $cm := eq .Values.mode "configmap" }}
+{{- if $cm }}
+{{- if not (.Files.Get "site/index.html") }}
+{{- fail "mode=configmap nhưng charts/design-mock/site/ trống - chạy scripts/deploy-mock.sh (nó copy site vào đó)" }}
+{{- end }}
+{{- if not (.Files.Get "conf/default.conf") }}
+{{- fail "mode=configmap nhưng thiếu charts/design-mock/conf/default.conf - chạy scripts/deploy-mock.sh" }}
+{{- end }}
+# Mọi file trong site/ (key ConfigMap không chứa "/" nên đổi "/" thành "__"; volume map lại đúng đường dẫn).
+# Chỉ file văn bản; tổng dung lượng ConfigMap tối đa ~1 MiB.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-site
+  labels: {{- toYaml $labels | nindent 4 }}
+data:
+  {{- range $path, $_ := .Files.Glob "site/**" }}
+  {{ trimPrefix "site/" $path | replace "/" "__" }}: {{ $.Files.Get $path | quote }}
+  {{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-conf
+  labels: {{- toYaml $labels | nindent 4 }}
+data:
+  default.conf: {{ .Files.Get "conf/default.conf" | quote }}
+---
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- toYaml $labels | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels: {{- toYaml $labels | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- toYaml $labels | nindent 8 }}
+      {{- if $cm }}
+      annotations:
+        checksum/site: {{ printf "%s%s" ((.Files.Glob "site/**").AsConfig) (.Files.Get "conf/default.conf") | sha256sum }}
+      {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 101, runAsGroup: 101 }
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: web
+          image: {{ if $cm }}{{ .Values.baseImage }}{{ else }}{{ .Values.image.repository }}:{{ .Values.image.tag }}{{ end }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ name: http, containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 30 }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            {{- if $cm }}
+            - { name: site, mountPath: /usr/share/nginx/html, readOnly: true }
+            - { name: conf, mountPath: /etc/nginx/conf.d, readOnly: true }
+            {{- end }}
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        {{- if $cm }}
+        - name: site
+          configMap:
+            name: {{ $name }}-site
+            items:
+              {{- range $path, $_ := .Files.Glob "site/**" }}
+              - { key: {{ trimPrefix "site/" $path | replace "/" "__" | quote }}, path: {{ trimPrefix "site/" $path | quote }} }
+              {{- end }}
+        - { name: conf, configMap: { name: {{ $name }}-conf } }
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- toYaml $labels | nindent 4 }}
+spec:
+  selector: {{- toYaml $labels | nindent 4 }}
+  ports: [{ name: http, port: 80, targetPort: http }]
+{{- if .Values.ingress.enabled }}
+{{- $i := .Values.ingress }}
+{{- if $i.basicAuth.enabled }}
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: {{ $name }}-auth
+  labels: {{- toYaml $labels | nindent 4 }}
+spec:
+  basicAuth:
+    secret: {{ $i.basicAuth.secret }}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $name }}
+  labels: {{- toYaml $labels | nindent 4 }}
+  annotations:
+    {{- if and $i.tls.enabled $i.tls.clusterIssuer }}
+    cert-manager.io/cluster-issuer: {{ $i.tls.clusterIssuer }}
+    {{- end }}
+    {{- if $i.basicAuth.enabled }}
+    traefik.ingress.kubernetes.io/router.middlewares: {{ .Release.Namespace }}-{{ $name }}-auth@kubernetescrd
+    {{- end }}
+    {{- with $i.annotations }}{{ toYaml . | nindent 4 }}{{ end }}
+spec:
+  ingressClassName: {{ $i.className }}
+  {{- if $i.tls.enabled }}
+  tls: [{ hosts: [{{ $i.host | quote }}], secretName: {{ $i.tls.secretName }} }]
+  {{- end }}
+  rules:
+    - host: {{ $i.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: {{ $name }}, port: { number: 80 } } }
+{{- end }}

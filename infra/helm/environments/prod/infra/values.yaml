@@ -1,0 +1,21 @@
+postgres:
+  instances: 3                                # HA: 1 primary + 2 replica
+  storage: { size: 50Gi, storageClass: longhorn }
+  parameters:
+    max_connections: "300"
+    shared_buffers: "1GB"
+  resources:
+    requests: { cpu: 500m, memory: 2Gi }
+    limits: { memory: 4Gi }
+  monitoring:
+    enablePodMonitor: true
+minio:
+  storage: { size: 500Gi, storageClass: longhorn }
+  resources:
+    requests: { cpu: 250m, memory: 1Gi }
+    limits: { memory: 4Gi }
+  lifecycle:
+    tmpExpireDays: 14
+temporal:
+  server:
+    replicaCount: 2

@@ -1,0 +1,7 @@
+# Cài 1 lần cho cả cluster: CloudNativePG operator (CRD Cluster/Database)
+defaultNamespace: cnpg-system
+helm:
+  releaseName: cnpg
+  repo: https://cloudnative-pg.github.io/charts
+  chart: cloudnative-pg
+  version: 0.30.0

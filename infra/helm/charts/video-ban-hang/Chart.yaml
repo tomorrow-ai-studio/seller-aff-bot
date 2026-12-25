@@ -1,0 +1,6 @@
+apiVersion: v2
+name: video-ban-hang
+description: Video Bán Hàng (backend-node + frontweb trong một image)
+type: application
+version: 0.1.0
+appVersion: "1.2.10"

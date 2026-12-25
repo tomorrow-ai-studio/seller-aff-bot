@@ -1,0 +1,152 @@
+{{- if .Values.minio.enabled }}
+{{- $m := .Values.minio }}
+{{- $name := include "studio-infra.minio.name" . }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "studio-infra.labels" . | nindent 4 }}
+    app.kubernetes.io/name: minio
+spec:
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/name: minio
+  ports:
+    - name: api
+      port: 9000
+      targetPort: api
+    - name: console
+      port: 9001
+      targetPort: console
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "studio-infra.labels" . | nindent 4 }}
+    app.kubernetes.io/name: minio
+spec:
+  serviceName: {{ $name }}
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/name: minio
+  template:
+    metadata:
+      labels:
+        {{- include "studio-infra.labels" . | nindent 8 }}
+        app.kubernetes.io/name: minio
+    spec:
+      securityContext:
+        fsGroup: 1000
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+        - name: minio
+          image: {{ $m.image }}
+          imagePullPolicy: {{ $m.imagePullPolicy }}
+          args: ["server", "/data", "--console-address", ":9001"]
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom: { secretKeyRef: { name: {{ $m.existingSecret }}, key: rootUser } }
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ $m.existingSecret }}, key: rootPassword } }
+          ports:
+            - { name: api, containerPort: 9000 }
+            - { name: console, containerPort: 9001 }
+          readinessProbe:
+            httpGet: { path: /minio/health/ready, port: api }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /minio/health/live, port: api }
+            periodSeconds: 20
+          volumeMounts:
+            - { name: data, mountPath: /data }
+          {{- with $m.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- with $m.storage.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $m.storage.size }}
+---
+# Job idempotent: tạo bucket + lifecycle. Tên chứa hash cấu hình => chỉ chạy lại khi cấu hình đổi
+# (Job spec là immutable; không dùng TTL để Fleet không báo "Missing").
+{{- $setupHash := dict "b" $m.buckets "l" $m.lifecycle | toJson | sha256sum | trunc 8 }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}-setup-{{ $setupHash }}
+  labels:
+    {{- include "studio-infra.labels" . | nindent 4 }}
+spec:
+  backoffLimit: 30
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: mc
+          image: quay.io/minio/mc:latest
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom: { secretKeyRef: { name: {{ $m.existingSecret }}, key: rootUser } }
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ $m.existingSecret }}, key: rootPassword } }
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              until mc alias set s3 http://{{ $name }}:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"; do
+                echo "waiting for minio..."; sleep 5
+              done
+              {{- range $m.buckets }}
+              mc mb --ignore-existing s3/{{ . }}
+              {{- if and $m.lifecycle.tmpPrefix (gt (int $m.lifecycle.tmpExpireDays) 0) }}
+              mc ilm rule ls s3/{{ . }} 2>/dev/null | grep -q "{{ $m.lifecycle.tmpPrefix }}" || \
+                mc ilm rule add --prefix "{{ $m.lifecycle.tmpPrefix }}" --expire-days {{ $m.lifecycle.tmpExpireDays }} s3/{{ . }}
+              {{- end }}
+              {{- end }}
+{{- if $m.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $name }}-console
+  labels:
+    {{- include "studio-infra.labels" . | nindent 4 }}
+  annotations:
+    {{- with $m.ingress.tls.clusterIssuer }}
+    cert-manager.io/cluster-issuer: {{ . }}
+    {{- end }}
+    {{- with $m.ingress.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  ingressClassName: {{ $m.ingress.className }}
+  {{- if $m.ingress.tls.enabled }}
+  tls:
+    - hosts: [{{ $m.ingress.consoleHost | quote }}]
+      secretName: {{ $m.ingress.tls.secretName | default (printf "%s-console-tls" $name) }}
+  {{- end }}
+  rules:
+    - host: {{ $m.ingress.consoleHost | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $name }}
+                port: { name: console }
+{{- end }}
+{{- end }}

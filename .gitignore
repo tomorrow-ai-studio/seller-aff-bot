@@ -44,3 +44,7 @@ desktop/ffmpeg-mac/*/
 # Video thử và tư liệu, chỉ giữ trên máy
 Tu-Lieu/
 docs/*.mp4
+
+# infra: thông tin đăng nhập cluster, không commit
+infra/rancher.md
+infra/local.yaml

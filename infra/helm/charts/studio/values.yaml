@@ -1,0 +1,189 @@
+# =====================================================================
+# studio: ứng dụng AI Video Studio cho MỘT môi trường (namespace)
+# Phụ thuộc: release studio-infra cùng namespace + các Secret (scripts/create-secrets.sh)
+# =====================================================================
+
+global:
+  environment: dev            # dev | staging | prod -> env APP_ENV
+  imageRegistry: ghcr.io/your-org
+  imageTag: "0.1.0"           # tag mặc định cho mọi component (component có thể ghi đè)
+  imagePullPolicy: IfNotPresent
+  imagePullSecrets: []        # vd: [{name: ghcr-pull}]
+  logLevel: info
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    fsGroup: 1000
+
+# ---------------- Kết nối tới studio-infra ----------------
+connections:
+  postgres:
+    secret: studio-pg-app       # secret CNPG tự sinh
+    host: studio-pg-rw
+    port: 5432
+    database: studio
+  temporal:
+    address: studio-temporal-frontend:7233
+    namespace: default
+  s3:
+    endpoint: http://studio-minio:9000
+    publicEndpoint: ""          # URL presigned cho trình duyệt (nếu bật ingress MinIO)
+    bucket: studio
+    region: us-east-1
+    projectsPrefix: projects/   # => s3://studio/projects/{project_id}-{slug}/...
+    secret: studio-s3
+    accessKeyKey: rootUser      # nên tạo access key riêng cho app ở prod
+    secretKeyKey: rootPassword
+  # Secret chứa API key các provider + LITELLM_MASTER_KEY
+  providerKeysSecret: studio-llm-keys
+
+# ---------------- Các component (Deployment) ----------------
+# Key = tên component. Mỗi worker lắng nghe 1 Temporal task queue riêng
+# để scale độc lập (LLM nhẹ, media gọi API lâu, render nặng/GPU).
+components:
+  api:
+    enabled: true
+    image: studio-api
+    replicas: 1
+    port: 8000
+    healthPath: /healthz
+    args: []
+    env: {}
+    providerKeys: false         # true => nạp toàn bộ secret providerKeys làm env
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { memory: 512Mi }
+    autoscaling: { enabled: false, minReplicas: 2, maxReplicas: 5, targetCPU: 70 }
+    nodeSelector: {}
+    tolerations: []
+
+  ui:
+    enabled: true
+    image: studio-ui
+    replicas: 1
+    port: 3000
+    healthPath: /
+    args: []
+    env: {}
+    providerKeys: false
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { memory: 256Mi }
+    autoscaling: { enabled: false, minReplicas: 2, maxReplicas: 4, targetCPU: 70 }
+    nodeSelector: {}
+    tolerations: []
+
+  worker-llm:                   # idea, script, storyboard
+    enabled: true
+    image: studio-worker
+    replicas: 1
+    taskQueue: llm
+    args: ["worker", "--queue", "llm"]
+    env: {}
+    providerKeys: false         # đi qua LiteLLM, không cần key trực tiếp
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { memory: 512Mi }
+    autoscaling: { enabled: false, minReplicas: 1, maxReplicas: 5, targetCPU: 70 }
+    nodeSelector: {}
+    tolerations: []
+
+  worker-media:                 # image gen, TTS, video-gen API (fal, kling, runway, elevenlabs...)
+    enabled: true
+    image: studio-worker
+    replicas: 1
+    taskQueue: media
+    args: ["worker", "--queue", "media"]
+    env: {}
+    providerKeys: true
+    resources:
+      requests: { cpu: 200m, memory: 512Mi }
+      limits: { memory: 1Gi }
+    autoscaling: { enabled: false, minReplicas: 1, maxReplicas: 5, targetCPU: 70 }
+    nodeSelector: {}
+    tolerations: []
+
+  worker-render:                # dựng FFmpeg/Remotion; tạo K8s Job cho tác vụ nặng/GPU
+    enabled: true
+    image: studio-worker
+    replicas: 1
+    taskQueue: render
+    args: ["worker", "--queue", "render"]
+    env: {}
+    providerKeys: true
+    canCreateJobs: true         # Role tạo/xoá Job + đọc log Pod trong namespace
+    resources:
+      requests: { cpu: 500m, memory: 1Gi }
+      limits: { memory: 4Gi }
+    autoscaling: { enabled: false, minReplicas: 1, maxReplicas: 3, targetCPU: 80 }
+    nodeSelector: {}
+    tolerations: []
+
+# Mẫu K8s Job cho render nặng (worker-render đọc file /etc/studio/render-job.yaml)
+renderJob:
+  image: ""                     # "" => <imageRegistry>/studio-renderer:<imageTag>
+  activeDeadlineSeconds: 7200
+  ttlSecondsAfterFinished: 3600
+  backoffLimit: 1
+  resources:
+    requests: { cpu: "2", memory: 4Gi }
+    limits: { memory: 8Gi }
+  nodeSelector: {}              # GPU: { gpu: "true" }
+  tolerations: []               # GPU: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+  runtimeClassName: ""          # GPU trên k3s thường là "nvidia"
+
+# ---------------- LiteLLM gateway ----------------
+litellm:
+  enabled: true
+  image: ghcr.io/berriai/litellm:main-stable   # nên ghim main-vX.Y.Z-stable
+  replicas: 1
+  database: litellm             # DB phụ do studio-infra tạo (lưu spend/budget/virtual key)
+  resources:
+    requests: { cpu: 100m, memory: 512Mi }
+    limits: { memory: 1Gi }
+  # Nội dung config.yaml của LiteLLM. Dùng wildcard để pipeline gọi thẳng "provider/model".
+  config:
+    model_list:
+      - model_name: "anthropic/*"
+        litellm_params: { model: "anthropic/*", api_key: os.environ/ANTHROPIC_API_KEY }
+      - model_name: "openai/*"
+        litellm_params: { model: "openai/*", api_key: os.environ/OPENAI_API_KEY }
+      - model_name: "openrouter/*"
+        litellm_params: { model: "openrouter/*", api_key: os.environ/OPENROUTER_API_KEY }
+      - model_name: "gemini/*"
+        litellm_params: { model: "gemini/*", api_key: os.environ/GEMINI_API_KEY }
+    litellm_settings:
+      drop_params: true
+      num_retries: 2
+      request_timeout: 600
+    general_settings:
+      master_key: os.environ/LITELLM_MASTER_KEY
+      database_url: os.environ/DATABASE_URL
+
+# ---------------- Cấu hình pipeline mặc định ----------------
+# Mount vào /etc/studio/pipeline.yaml; project.yaml của từng project ghi đè được.
+pipeline:
+  steps:
+    idea_scoring: { model: openrouter/google/gemini-2.5-flash, approval: true }
+    script:       { model: anthropic/claude-sonnet-5-5, approval: true, temperature: 0.8 }
+    character:    { llm: anthropic/claude-sonnet-5-5, image: fal/flux-kontext, approval: true }
+    scene:        { image: fal/flux-pro, approval: true }
+    storyboard:   { model: openai/gpt-5, approval: true }
+    tts:          { provider: elevenlabs }
+    shot_video:   { provider: kling, fallback: [runway, veo], approval: per_shot }
+    edit:         { engine: remotion }
+  budgets:
+    perProjectUSD: 20
+
+# ---------------- Ingress (Traefik có sẵn trong k3s) ----------------
+ingress:
+  enabled: true
+  className: traefik
+  host: studio.example.com
+  annotations: {}
+  tls:
+    enabled: true
+    clusterIssuer: letsencrypt-prod   # cert-manager ClusterIssuer
+    secretName: ""                    # "" => <release>-tls
+  # Mở LiteLLM UI/API ra ngoài (mặc định không)
+  litellmHost: ""

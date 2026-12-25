@@ -1,0 +1,5 @@
+secrets/*.env
+!secrets/example.env
+charts/*/charts/
+charts/design-mock/site/
+charts/design-mock/conf/

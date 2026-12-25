@@ -1,0 +1,15 @@
+postgres:
+  instances: 1
+  storage: { size: 5Gi }
+minio:
+  storage: { size: 20Gi }
+  ingress:
+    enabled: true
+    consoleHost: minio-dev.vodka.bid          # ĐỔI theo domain thật
+    tls: { enabled: true, clusterIssuer: letsencrypt-prod }
+temporal:
+  server:
+    replicaCount: 1
+  web:
+    ingress:
+      enabled: false   # dùng port-forward hoặc Rancher > Service > proxy
