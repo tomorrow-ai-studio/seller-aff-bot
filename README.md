@@ -59,27 +59,6 @@ Lịch sử đầy đủ → **[CHANGELOG.md](CHANGELOG.md)**
 
 ---
 
-## 🎬 Video thực tế do AI tạo
-
-> 3 video dưới đây do **quy trình tự động của phần mềm, chọn Jimeng 1.0**, tạo ra, cho thấy ngoại hình nhân vật nhất quán qua các phân cảnh liên tiếp.
-
-<table>
-  <tr>
-    <td align="center">
-      <video src="anh_du_an/1.mp4" controls width="300"></video><br/>
-      <sub>Phân cảnh 1 · Jimeng 1.0</sub>
-    </td>
-    <td align="center">
-      <video src="anh_du_an/2.mp4" controls width="300"></video><br/>
-      <sub>Phân cảnh 2 · trang phục nhất quán</sub>
-    </td>
-    <td align="center">
-      <video src="anh_du_an/3.mp4" controls width="300"></video><br/>
-      <sub>Phân cảnh 3 · nhân vật thống nhất</sub>
-    </td>
-  </tr>
-</table>
-
 > 💡 Còn hỗ trợ **Seedance 2.0** của Volcengine, Tongyi Wanxiang, Vidu, Kling (gồm cả Omni)…; mô hình càng mới thường cho kết quả càng tốt.
 
 ---
