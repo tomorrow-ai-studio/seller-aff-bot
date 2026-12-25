@@ -46,6 +46,16 @@ spec:
       {{- end }}
       securityContext:
         fsGroup: 1000
+      {{- if .Values.cliHome }}
+      initContainers:
+        # codex đòi thư mục CODEX_HOME phải có sẵn
+        - name: cli-home
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [mkdir, -p, "{{ .Values.cliHome }}/codex", "{{ .Values.cliHome }}/claude"]
+          volumeMounts:
+            - { name: data, mountPath: /app/data }
+      {{- end }}
       containers:
         - name: app
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -54,6 +64,10 @@ spec:
             - { name: http, containerPort: 5680 }
           env:
             - { name: PORT, value: "5680" }
+            {{- with .Values.cliHome }}
+            - { name: CODEX_HOME, value: "{{ . }}/codex" }
+            - { name: CLAUDE_CONFIG_DIR, value: "{{ . }}/claude" }
+            {{- end }}
             {{- range $k, $v := .Values.env }}
             - { name: {{ $k }}, value: {{ $v | quote }} }
             {{- end }}

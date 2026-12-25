@@ -12,6 +12,10 @@ resources:
 env: {}            # biến môi trường thêm, ví dụ DEBUG: "1"
 existingSecret: "" # Secret có sẵn, được nạp toàn bộ làm env (API key...)
 
+# Nơi lưu phiên đăng nhập của CLI codex và claude; phải nằm trong /app/data (PVC) để còn sau khi pod tạo lại.
+# Chứa token đăng nhập => bản sao lưu PVC cũng cần được giữ kín.
+cliHome: /app/data/.cli
+
 persistence:
   enabled: true
   size: 10Gi
