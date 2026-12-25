@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/tomorrow-ai-studio/video-ban-hang   # ĐỔI nếu dùng registry khác
-  tag: "1.2.10"
+  tag: "1.2.11"
 ingress:
   className: cloudflare-tunnel      # expose qua Cloudflare Tunnel như các app khác trên cluster
   host: seller-aff-bot.vodka.bid
