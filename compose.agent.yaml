@@ -1,0 +1,43 @@
+# Claude Code và Codex viết code trong container riêng, tách khỏi máy và khỏi app.
+#   docker compose -f compose.agent.yaml run --rm claude
+#   docker compose -f compose.agent.yaml run --rm codex
+# Hướng dẫn: agent/README.md
+name: agent
+x-agent: &agent
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 2g
+  pids_limit: 512
+  # Che thông tin bí mật: agent chỉ thấy thư mục rỗng. Có thư mục bí mật mới thì thêm vào đây.
+  tmpfs:
+    - /work/infra
+    - /work/backend-node/data
+services:
+  claude:
+    <<: *agent
+    build: { context: ./agent, target: claude }
+    image: agent-claude:local
+    volumes:
+      - .:/work
+      # Chỉ đọc: agent không cài được git hook chạy trên máy; commit thì làm ngoài container
+      - ./.git:/work/.git:ro
+      # Module bản Linux, tách khỏi bản Windows trên máy
+      - backend-modules:/work/backend-node/node_modules
+      - frontend-modules:/work/frontweb/node_modules
+      - claude:/home/node/.claude
+  codex:
+    <<: *agent
+    build: { context: ./agent, target: codex }
+    image: agent-codex:local
+    volumes:
+      - .:/work
+      - ./.git:/work/.git:ro
+      - backend-modules:/work/backend-node/node_modules
+      - frontend-modules:/work/frontweb/node_modules
+      - codex:/home/node/.codex
+volumes:
+  backend-modules:
+  frontend-modules:
+  claude:
+  codex:
