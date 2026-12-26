@@ -2,6 +2,7 @@ const response = require('../response');
 const session = require('../services/chatgptSession');
 const textProvider = require('../services/textProvider');
 const codexImage = require('../services/codexImageProvider');
+const { isLoggedIn } = require('../auth');
 
 function localHost(host) {
   try {
@@ -22,8 +23,13 @@ function isLocalRequest(req) {
     (!origin || origin === 'http://' + host);
 }
 
+// Ngồi tại máy chạy app, hoặc đã đăng nhập qua tên miền
+function isTrustedRequest(req) {
+  return isLoggedIn(req) || isLocalRequest(req);
+}
+
 function requireLocal(req, res, next) {
-  if (!isLocalRequest(req)) {
+  if (!isTrustedRequest(req)) {
     return response.forbidden(res, 'Gói đăng nhập chỉ dùng được khi mở LocalMiniStudio trên máy này.');
   }
   res.set('Cache-Control', 'no-store');
@@ -32,7 +38,7 @@ function requireLocal(req, res, next) {
 
 function protectPlan(req, res, next) {
   const useChatGPT = session.enabled();
-  const proceed = () => codexImage.run(isLocalRequest(req), () => session.runMode(useChatGPT, () => textProvider.run(next)));
+  const proceed = () => codexImage.run(isTrustedRequest(req), () => session.runMode(useChatGPT, () => textProvider.run(next)));
   if (useChatGPT || textProvider.current() !== 'api') return requireLocal(req, res, proceed);
   return proceed();
 }

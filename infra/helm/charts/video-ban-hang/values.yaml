@@ -51,6 +51,12 @@ config:
 # Ổ local-path gắn chặt vào node đầu tiên pod chạy, nên chọn node trước khi cài lần đầu
 nodeSelector: {}
 
-# true: không pod nào khác gọi được app, chỉ vào bằng kubectl port-forward. App chưa có đăng nhập.
+# true: chặn mọi pod khác, trừ các namespace trong allowNamespaces
 networkPolicy:
   denyIngress: false
+  # Namespace vẫn được gọi vào app khi denyIngress bật, ví dụ nơi chạy cloudflared
+  allowNamespaces: []
+
+# Secret có khóa `password` (ít nhất 12 ký tự). Bắt buộc khi bật Ingress.
+auth:
+  existingSecret: ""

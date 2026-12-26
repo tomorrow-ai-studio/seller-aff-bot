@@ -1,0 +1,13 @@
+# Mở qua https://seller-aff-bot.vodka.bid, có đăng nhập. Dùng chồng lên values.yaml, thay cho values-private.yaml.
+# Cần image từ 1.2.12 (bản đầu tiên có đăng nhập) và Secret video-ban-hang-auth.
+auth:
+  existingSecret: video-ban-hang-auth
+networkPolicy:
+  denyIngress: true
+  allowNamespaces: [cloudflare-tunnel-ingress-controller]
+nodeSelector:
+  kubernetes.io/hostname: big-pc
+config:
+  storage:
+    # Giữ localhost: ảnh tham chiếu gửi cho AI dưới dạng dữ liệu, vì link công khai sẽ bị trang đăng nhập chặn
+    base_url: http://localhost:5680/static

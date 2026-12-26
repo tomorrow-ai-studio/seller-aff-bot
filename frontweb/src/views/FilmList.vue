@@ -16,6 +16,7 @@
             <span class="btn-theme-label">{{ isDark ? 'Sáng' : 'Tối' }}</span>
           </el-button>
           <el-button text @click="showAiConfigDialog = true">Cấu hình AI</el-button>
+          <el-button v-if="loginEnabled" text @click="logout">Đăng xuất</el-button>
           <el-button :loading="importing" @click="triggerImport">Nhập dự án</el-button>
           <input ref="importFileInput" type="file" accept=".zip" style="display:none" @change="onImportFile" />
           <el-button type="primary" @click="goNewProject">
@@ -211,6 +212,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, PictureFilled, Sunny, Moon } from '@element-plus/icons-vue'
 import { useTheme } from '@/composables/useTheme'
+import request from '@/utils/request'
 import { dramaAPI } from '@/api/drama'
 import { characterLibraryAPI } from '@/api/characterLibrary'
 import AIConfigContent from '@/components/AIConfigContent.vue'
@@ -225,6 +227,14 @@ import { getStyleLabel } from '@/constants/styleOptions'
 
 const router = useRouter()
 const { isDark, toggle: toggleTheme } = useTheme()
+
+// Chỉ hiện nút đăng xuất khi app đang bật đăng nhập (mở qua tên miền)
+const loginEnabled = ref(false)
+request.get('/auth/status').then((s) => { loginEnabled.value = s.enabled }).catch(() => {})
+async function logout() {
+  await request.post('/auth/logout')
+  window.location.assign('/login')
+}
 
 // Sửa ảnh trong kho – refs ô chọn file
 const charLibFileRef  = ref(null)
