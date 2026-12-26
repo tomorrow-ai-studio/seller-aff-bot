@@ -11,7 +11,11 @@ if [[ $BUILD == 1 ]]; then
   docker build -t "$IMAGE:$TAG" "$REPO"
   docker push "$IMAGE:$TAG"
 fi
+# Có values-private.yaml thì luôn nạp: app chưa có đăng nhập, không được mở Ingress
+PRIVATE="$ROOT/environments/$ENV/video-ban-hang/values-private.yaml"
+VALUES=(-f "$ROOT/environments/$ENV/video-ban-hang/values.yaml")
+if [[ -f $PRIVATE ]]; then VALUES+=(-f "$PRIVATE"); fi
 helm upgrade --install video-ban-hang "$ROOT/charts/video-ban-hang" -n "$NS" --create-namespace \
-  -f "$ROOT/environments/$ENV/video-ban-hang/values.yaml" \
+  "${VALUES[@]}" \
   --set image.repository="$IMAGE" --set image.tag="$TAG" "${EXTRA[@]}"
 kubectl -n "$NS" rollout status deploy/video-ban-hang --timeout=5m

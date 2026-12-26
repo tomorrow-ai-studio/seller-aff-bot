@@ -1,0 +1,12 @@
+# Chạy riêng tư, dùng chồng lên values.yaml: không Ingress, chỉ vào bằng
+#   kubectl -n seller-aff-bot port-forward deploy/video-ban-hang 5680:5680
+# rồi mở http://localhost:5680. Bỏ file này khi app đã có đăng nhập.
+ingress:
+  enabled: false
+networkPolicy:
+  denyIngress: true
+nodeSelector:
+  kubernetes.io/hostname: big-pc
+config:
+  storage:
+    base_url: http://localhost:5680/static

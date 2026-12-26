@@ -2,3 +2,5 @@
 /example_drama/Anh_re_toi_la_thai_tu.zip filter=lfs diff=lfs merge=lfs -text
 /example_drama/Thiên?tài?thiết?kế?thời?trang?302.zip filter=lfs diff=lfs merge=lfs -text
 "/example_drama/Thiên tài thiết kế thời trang 302.zip" filter=lfs diff=lfs merge=lfs -text
+# Script bash phải giữ LF, kể cả khi checkout trên Windows
+*.sh text eol=lf
