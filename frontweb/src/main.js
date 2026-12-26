@@ -16,8 +16,10 @@ import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import App from './App.vue'
 import router from './router'
 import { groupErrors } from './utils/groupErrors.js'
+import { watchLogin } from './utils/login.js'
 
 groupErrors(ElMessage)
+watchLogin(window)
 
 const app = createApp({
   name: 'RootProvider',

@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import { goToLogin } from './login.js'
 
 const request = axios.create({
   baseURL: '/api/v1',
@@ -20,6 +21,10 @@ request.interceptors.response.use(
     return Promise.reject(new Error(res.error?.message || 'Yêu cầu thất bại'))
   },
   (error) => {
+    if (error.response?.headers?.['x-login-required']) {
+      goToLogin(window)
+      return Promise.reject(error)
+    }
     // Lấy thông báo lỗi thật từ backend (ưu tiên message của API, thay vì thông báo chung của axios "status code 500")
     const backendMsg = error.response?.data?.error?.message
     const msg = backendMsg || error.message || 'Lỗi mạng'

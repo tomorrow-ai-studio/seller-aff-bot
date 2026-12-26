@@ -5,11 +5,16 @@ export function imageLocalPath(item) {
   return /\.(mp4|webm|mov)$/i.test(lp) ? '' : lp
 }
 
+/** Backend ghi địa chỉ localhost cho file của chính nó; mở qua tên miền thì phải lấy theo trang đang mở */
+export function ownStaticUrl(url) {
+  return String(url || '').replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?=\/static\/)/i, '')
+}
+
 export function assetImageUrl(item) {
   if (!item) return ''
   const lp = imageLocalPath(item)
   if (lp) return '/static/' + lp.replace(/^\//, '')
-  return item.image_url || ''
+  return ownStaticUrl(item.image_url)
 }
 
 export function storyboardImageUrl(sb) {
@@ -21,7 +26,7 @@ export function storyboardVideoUrl(sb) {
   if (!sb) return ''
   const lp = sb.video_local_path && String(sb.video_local_path).trim()
   if (lp) return '/static/' + lp.replace(/^\//, '')
-  return sb.video_url || ''
+  return ownStaticUrl(sb.video_url)
 }
 
 export function audioUrl(localPath) {

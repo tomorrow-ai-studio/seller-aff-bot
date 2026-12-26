@@ -7,6 +7,7 @@ const { getDb } = require('./db/index.js');
 const { loadConfig } = require('./config/index.js');
 const logger = require('./logger.js');
 const { setupRouter } = require('./routes/index.js');
+const { createAuth } = require('./auth.js');
 
 function createApp() {
   const config = loadConfig();
@@ -26,6 +27,11 @@ function createApp() {
   resumeProcessingVideoGenerations(db, log);
 
   const app = express();
+  const auth = createAuth({ db, log, password: process.env.APP_PASSWORD, required: process.env.APP_REQUIRE_LOGIN === '1' });
+  // CLI và ffmpeg do app gọi không cần biết mật khẩu
+  delete process.env.APP_PASSWORD;
+  // Đứng trước mọi thứ khác: chưa đăng nhập thì không đọc nội dung gửi lên, không vào được API hay file
+  auth.install(app);
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true }));
 

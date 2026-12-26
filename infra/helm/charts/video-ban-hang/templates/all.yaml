@@ -1,3 +1,6 @@
+{{- if and .Values.ingress.enabled (not .Values.auth.existingSecret) }}
+{{- fail "Bật Ingress thì phải đặt auth.existingSecret: app mở ra internet mà không có đăng nhập sẽ lộ API key." }}
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -67,6 +70,12 @@ spec:
             - { name: http, containerPort: 5680 }
           env:
             - { name: PORT, value: "5680" }
+            {{- with .Values.auth.existingSecret }}
+            - { name: APP_REQUIRE_LOGIN, value: "1" }
+            - name: APP_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ . }}, key: password }
+            {{- end }}
             {{- with .Values.cliHome }}
             - { name: CODEX_HOME, value: "{{ . }}/codex" }
             - { name: CLAUDE_CONFIG_DIR, value: "{{ . }}/claude" }
@@ -153,4 +162,14 @@ spec:
   podSelector:
     matchLabels: {{- include "vbh.labels" . | nindent 6 }}
   policyTypes: [Ingress]
+  {{- with .Values.networkPolicy.allowNamespaces }}
+  ingress:
+    - from:
+        {{- range . }}
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: {{ . }} }
+        {{- end }}
+      ports:
+        - { port: http, protocol: TCP }
+  {{- end }}
 {{- end }}
