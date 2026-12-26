@@ -44,6 +44,9 @@ spec:
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets: {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
       securityContext:
         fsGroup: 1000
       {{- if .Values.cliHome }}
@@ -138,4 +141,16 @@ spec:
               service:
                 name: {{ include "vbh.name" . }}
                 port: { name: http }
+{{- end }}
+{{- if .Values.networkPolicy.denyIngress }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "vbh.name" . }}-deny-ingress
+  labels: {{- include "vbh.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "vbh.labels" . | nindent 6 }}
+  policyTypes: [Ingress]
 {{- end }}
