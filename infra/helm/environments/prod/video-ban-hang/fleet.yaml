@@ -4,4 +4,4 @@ helm:
   chart: ../../../charts/video-ban-hang
   valuesFiles:
     - values.yaml
-    - values-private.yaml   # app chưa có đăng nhập, không được mở Ingress
+    - values-public.yaml   # mở qua tên miền, có đăng nhập; đổi sang values-private.yaml để tắt tên miền

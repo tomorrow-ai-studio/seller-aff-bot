@@ -162,12 +162,15 @@ spec:
   podSelector:
     matchLabels: {{- include "vbh.labels" . | nindent 6 }}
   policyTypes: [Ingress]
-  {{- with .Values.networkPolicy.allowNamespaces }}
+  {{- if or .Values.networkPolicy.allowNamespaces .Values.networkPolicy.allowCIDRs }}
   ingress:
     - from:
-        {{- range . }}
+        {{- range .Values.networkPolicy.allowNamespaces }}
         - namespaceSelector:
             matchLabels: { kubernetes.io/metadata.name: {{ . }} }
+        {{- end }}
+        {{- range .Values.networkPolicy.allowCIDRs }}
+        - ipBlock: { cidr: {{ . | quote }} }
         {{- end }}
       ports:
         - { port: http, protocol: TCP }

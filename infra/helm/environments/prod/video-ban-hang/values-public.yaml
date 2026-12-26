@@ -5,6 +5,10 @@ auth:
 networkPolicy:
   denyIngress: true
   allowNamespaces: [cloudflare-tunnel-ingress-controller]
+  # cloudflared chạy trên server-1, nơi pod có IP 10.88.x và ra ngoài bằng IP flannel của node.
+  # Mọi pod trên server-1 cũng mang IP này, nên lớp chặn chính với chúng là đăng nhập.
+  # Đổi giá trị này nếu cloudflared chuyển sang node khác.
+  allowCIDRs: [10.42.0.0/32]
 nodeSelector:
   kubernetes.io/hostname: big-pc
 config:

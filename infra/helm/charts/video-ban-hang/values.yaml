@@ -56,6 +56,8 @@ networkPolicy:
   denyIngress: false
   # Namespace vẫn được gọi vào app khi denyIngress bật, ví dụ nơi chạy cloudflared
   allowNamespaces: []
+  # Dải IP nguồn vẫn được gọi vào app, dùng khi IP pod bị node đổi (NAT) nên allowNamespaces không khớp
+  allowCIDRs: []
 
 # Secret có khóa `password` (ít nhất 12 ký tự). Bắt buộc khi bật Ingress.
 auth:
