@@ -64,6 +64,26 @@ test('đăng nhập đúng thì vào được, kể cả phần chỉ dành cho 
   assert.match((await call('GET', '/static/a.jpg', { headers: { Cookie } })).headers['cache-control'], /private/);
 });
 
+test('đi qua proxy bằng http thì chuyển sang https và không nhận mật khẩu', async (t) => {
+  const { call, login, cookieOf, db } = await start(t);
+  const plain = { 'X-Forwarded-Proto': 'http' };
+  const page = await call('GET', '/login?next=%2Ffilm%2F3', { headers: plain });
+  assert.equal(page.status, 308);
+  assert.equal(page.headers.location, 'https://app.example/login?next=%2Ffilm%2F3');
+  assert.equal(page.headers['strict-transport-security'], undefined);
+  const sent = await login(PASSWORD, plain);
+  assert.equal(sent.status, 403);
+  assert.equal(sent.headers['set-cookie'], undefined);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM app_sessions').get().n, 0);
+  const Cookie = cookieOf(await login());
+  assert.equal((await call('GET', '/api/v1/ai-configs', { headers: { ...plain, Cookie } })).status, 308);
+  assert.equal((await call('GET', '/health', { headers: plain })).status, 200);
+  assert.match((await call('GET', '/login', { headers: { 'X-Forwarded-Proto': 'https' } })).headers['strict-transport-security'], /max-age=\d+/);
+  const local = await call('GET', '/login');
+  assert.equal(local.status, 200);
+  assert.equal(local.headers['strict-transport-security'], undefined);
+});
+
 test('trang khác không mượn được phiên', async (t) => {
   const { call, login, cookieOf } = await start(t);
   const Cookie = cookieOf(await login());

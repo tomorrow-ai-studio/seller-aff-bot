@@ -14,6 +14,7 @@ const MIN_LENGTH = 12;
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_PER_IP = 10;
 const MAX_TOTAL = 100;
+const HSTS = 'max-age=' + 30 * 86400;
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
@@ -109,6 +110,19 @@ function createAuth({ db, log, password, required = false, now = Date.now }) {
     });
     // Dùng cho kiểm tra sống của Kubernetes
     app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+
+    // Chỉ proxy (Cloudflare) mới gửi X-Forwarded-Proto; mở thẳng trên máy thì không có nên không bị chuyển
+    app.use((req, res, next) => {
+      const proto = req.get('X-Forwarded-Proto');
+      if (proto === 'https') res.set('Strict-Transport-Security', HSTS);
+      if (proto !== 'http') return next();
+      res.set('Cache-Control', 'no-store');
+      if (req.method === 'GET' || req.method === 'HEAD') return res.redirect(308, 'https://' + req.get('Host') + req.originalUrl);
+      // Không chuyển tiếp: nội dung gửi lên, kể cả mật khẩu, đã đi qua mạng không mã hóa
+      return res.status(403).json({
+        success: false, error: { code: 'HTTPS_REQUIRED', message: 'Hãy mở lại trang bằng https://.' }, timestamp: new Date(now()).toISOString(),
+      });
+    });
 
     app.get('/login', (req, res) => {
       const next = safeNext(req.query.next);
