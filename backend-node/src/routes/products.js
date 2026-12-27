@@ -10,6 +10,7 @@ const { createProductScriptService } = require('../services/productScriptService
 const { createProductMediaService } = require('../services/productMediaService');
 const { createProductExportService } = require('../services/productExportService');
 const { createProductCheckService } = require('../services/productCheckService');
+const { createProductPostService } = require('../services/productPostService');
 const { hairPresets } = require('../services/hairPresets');
 const vieneu = require('../services/vieneuTts');
 const textProvider = require('../services/textProvider');
@@ -76,6 +77,11 @@ module.exports = function registerProductRoutes(r, { db, log, storageRoot, viene
   });
 
   const checker = createProductCheckService({ db, log, storageRoot: root, products: service, media, askImage });
+  const poster = createProductPostService({
+    db, log, products: service, scripts, media,
+    hasSource: () => textProvider.hasSource(db),
+    askText: (prompt, system) => aiClient.generateText(db, log, 'text', prompt, system, { json_mode: true, temperature: 0.7 }),
+  });
 
   const handle = (fn) => async (req, res) => {
     try {
@@ -93,7 +99,7 @@ module.exports = function registerProductRoutes(r, { db, log, storageRoot, viene
   const uploadMusic = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024, files: 1 } });
 
   r.use('/products', requireLocal);
-  r.get('/products', handle(() => service.list().map((p) => ({ ...p, scripts: scripts.summary(p.id).map((s) => ({ ...s, media: s.status === 'approved' ? media.summary(s.id) : null })) }))));
+  r.get('/products', handle(() => service.list().map((p) => ({ ...p, scripts: scripts.summary(p.id).map((s) => ({ ...s, media: s.status === 'approved' ? media.summary(s.id) : null, posted: poster.count(s.id) })) }))));
   r.post('/products', handle((_id, body) => service.add(body.links)));
   // Khóa chỉ ghi vào, không bao giờ trả ra
   r.get('/products/source', handle(() => ({ has_key: reader.ready() })));
@@ -115,7 +121,7 @@ module.exports = function registerProductRoutes(r, { db, log, storageRoot, viene
   r.put('/products/scripts/:id/prompt', handle((id, body) => media.setPrompt(id, body)));
   r.delete('/products/scripts/:id/prompt', handle((id) => media.clearPrompt(id)));
   // Nhân vật và video: chỉ media/run và media/:id/redo tạo việc tốn phí
-  r.get('/products/media', handle((_id, _body, req) => checker.attach(exporter.attach(media.board(req.query.product)))));
+  r.get('/products/media', handle((_id, _body, req) => poster.attach(checker.attach(exporter.attach(media.board(req.query.product))))));
   r.put('/products/media', handle((_id, body) => media.setParallel(body.parallel)));
   r.post('/products/media/run', handle((_id, body) => media.start(body)));
   r.post('/products/media/stop', handle((_id, body) => media.stop(body)));
@@ -141,6 +147,11 @@ module.exports = function registerProductRoutes(r, { db, log, storageRoot, viene
     req.res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name.replace(/[\\/:*?"<>|]/g, ' '))}.zip` });
     req.res.send(buffer);
   }));
+  // Bước Đăng: bạn tự đăng trên TikTok, app chỉ chuẩn bị mô tả và ghi lại
+  r.post('/products/scripts/:id/caption', handle((id) => poster.writeCaption(id)));
+  r.put('/products/scripts/:id/caption', handle((id, body) => poster.saveCaption(id, body.text)));
+  r.post('/products/scripts/:id/posts', handle((id, body) => poster.addPost(id, body)));
+  r.delete('/products/scripts/:id/posts/:post', handle((id, _body, req) => poster.removePost(id, req.params.post)));
   r.get('/products/:id/scripts', handle((id) => scripts.listFor(id)));
   r.get('/products/:id', handle((id) => service.get(id)));
   r.put('/products/:id', handle((id, body) => service.update(id, body)));
@@ -156,5 +167,6 @@ module.exports = function registerProductRoutes(r, { db, log, storageRoot, viene
   media.resume();
   exporter.resume();
   checker.resume();
+  poster.resume();
   return service;
 };

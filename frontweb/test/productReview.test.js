@@ -45,6 +45,7 @@ test('video: nói rõ số việc sẽ tạo và cộng tiến độ', () => {
   const error = { done: false, busy: false, error: true }
   assert.equal(mediaSummary([{ media: done }, { media: error }, { media: null }]), '1 video, 1 video lỗi')
   assert.equal(mediaSummary([{ media: { ...error, error: false } }]), '')
+  assert.equal(mediaSummary([{ media: done, posted: 2 }, { media: null, posted: 0 }]), '1 video, đã đăng 2 lần')
   assert.equal(isBusy({ status: 'approved', ai_status: '', scripts: [{ status: 'approved', media: { busy: true } }] }), true)
 })
 
