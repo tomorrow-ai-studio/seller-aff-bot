@@ -21,6 +21,16 @@
       </el-select>
       <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">Quản lý mức sử dụng</a>
     </div>
+    <template v-if="account.pending">
+      <p>Nếu sau khi cấp quyền, trình duyệt báo không mở được trang 127.0.0.1, hãy sao chép toàn bộ địa chỉ của trang đó và dán vào đây.</p>
+      <div class="actions">
+        <el-input
+          v-model="callbackUrl" placeholder="http://127.0.0.1:…/auth/callback?…" aria-label="Địa chỉ trang 127.0.0.1"
+          autocomplete="off" @keyup.enter="submitCallback"
+        />
+        <el-button type="primary" :loading="submitting" :disabled="!callbackUrl.trim()" @click="submitCallback">Xác nhận</el-button>
+      </div>
+    </template>
     <div class="actions">
       <template v-if="account.pending">
         <a v-if="authorizationUrl" :href="authorizationUrl" target="_blank" rel="noopener noreferrer" data-oai-siwc-button>
@@ -48,6 +58,8 @@ const emit = defineEmits(['status-change'])
 
 const account = ref({})
 const authorizationUrl = ref('')
+const callbackUrl = ref('')
+const submitting = ref(false)
 const models = ref([])
 const busy = ref(false)
 const error = ref('')
@@ -65,6 +77,7 @@ async function refresh() {
     return
   }
   authorizationUrl.value = ''
+  callbackUrl.value = ''
   error.value = account.value.error
   if (!account.value.connected) models.value = []
   else if (previous.pending || !models.value.length) models.value = await chatgptAPI.models()
@@ -99,6 +112,18 @@ function selectModel(model) {
     account.value = await chatgptAPI.select(model)
     if (!stopped) emit('status-change', account.value)
   })
+}
+
+async function submitCallback() {
+  if (submitting.value || !callbackUrl.value.trim()) return
+  submitting.value = true
+  // Đợi lượt hỏi trạng thái đang chạy, nếu không perform sẽ bỏ qua lần bấm này
+  while (busy.value) await new Promise((resolve) => setTimeout(resolve, 100))
+  await perform(async () => {
+    await chatgptAPI.submitCallback(callbackUrl.value)
+    await refresh()
+  })
+  submitting.value = false
 }
 
 function cancel() {
@@ -137,6 +162,7 @@ p { margin: 0 0 12px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
 .actions :deep(.el-button) { margin: 0; }
 .el-select { width: min(270px, 100%); }
+.el-input { width: min(420px, 100%); }
 a { color: var(--el-color-primary); }
 .error { color: var(--el-color-danger); }
 </style>

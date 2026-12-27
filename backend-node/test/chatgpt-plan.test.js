@@ -151,6 +151,25 @@ test('Đăng nhập, dùng Responses cho trợ lý và tác vụ văn bản, r�
   });
   assert.equal((await nativeFetch(callback)).status, 200);
   assert.equal(exchangeCount, 1);
+
+  // App ở máy khác: callback được dán vào thay vì trình duyệt gọi tới
+  assert.equal((await post('/chatgpt/callback', { url: callback.href })).status, 400);
+  authUrl = new URL((await postJson('/chatgpt/sign-in', { newAccount: true })).data.authorizationUrl);
+  const pasted = new URL(authUrl.searchParams.get('redirect_uri'));
+  pasted.search = new URLSearchParams({ state: 'sai', code: 'fixture', client_id: 'oaiapp_fixture' });
+  const foreign = 'https://example.com/auth/callback?state=' + authUrl.searchParams.get('state');
+  for (const url of [undefined, 'khong-phai-url', foreign, pasted.href]) {
+    assert.equal((await post('/chatgpt/callback', { url })).status, 400);
+  }
+  assert.equal(exchangeCount, 1);
+  assert.equal((await postJson('/chatgpt/status')).data.pending, true);
+  pasted.searchParams.set('state', authUrl.searchParams.get('state'));
+  assert.equal((await post('/chatgpt/callback', { url: pasted.href }, { Origin: 'https://example.com' })).status, 403);
+  const linked = await postJson('/chatgpt/callback', { url: ' ' + pasted.href + ' ' });
+  assert.equal(linked.data.connected, true);
+  assert.equal(linked.data.pending, false);
+  assert.equal(exchangeCount, 2);
+  assert.equal((await post('/chatgpt/callback', { url: pasted.href })).status, 400);
   const status = await postJson('/chatgpt/status');
   assert.equal(status.data.connected, true);
   assert.equal(status.data.email, 'thu@example.com');
