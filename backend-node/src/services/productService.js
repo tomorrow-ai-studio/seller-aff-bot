@@ -37,6 +37,7 @@ function createProductService({ db, log, storageRoot, reader, downloadImages = p
     const alive = r.drama_id && db.prepare('SELECT id FROM dramas WHERE id = ? AND deleted_at IS NULL').get(r.drama_id);
     return {
       ...r,
+      showcase: !!r.showcase,
       status: r.status === 'approved' && !alive ? 'review' : r.status,
       drama_id: alive ? r.drama_id : null,
       data: JSON.parse(r.data), images: JSON.parse(r.images), facts: JSON.parse(r.facts),
@@ -55,7 +56,7 @@ function createProductService({ db, log, storageRoot, reader, downloadImages = p
       id: p.id, url: p.url, status: p.status, error_msg: p.error_msg, title: p.title, drama_id: p.drama_id,
       ai_status: p.ai_status, image_count: p.images.length, fact_count: p.facts.filter((f) => f.use).length,
       thumbnail: (p.images.find((i) => i.main) || p.images[0])?.path || null,
-      price: p.data.price || '', shop: p.data.shop || '',
+      price: p.data.price || '', shop: p.data.shop || '', showcase: !!p.showcase, commission: p.commission,
     }));
   }
 
@@ -176,6 +177,12 @@ function createProductService({ db, log, storageRoot, reader, downloadImages = p
     const fields = {};
     if (body.title !== undefined) fields.title = String(body.title || '').trim().slice(0, 500);
     if (body.description !== undefined) fields.data = { ...p.data, description: String(body.description || '').slice(0, 20000) };
+    if (body.showcase !== undefined) fields.showcase = body.showcase === true ? 1 : 0;
+    if (body.commission !== undefined) {
+      const n = body.commission === null || body.commission === '' ? null : Number(body.commission);
+      if (n !== null && !(n >= 0 && n <= 100)) throw new Error('Hoa hồng phải từ 0 đến 100%');
+      fields.commission = n;
+    }
     if (Array.isArray(body.images)) {
       const sent = new Map(body.images.map((x) => [x?.path, x]));
       const images = p.images.map((x) => ({ ...x, use: sent.has(x.path) ? !!sent.get(x.path).use : x.use }));

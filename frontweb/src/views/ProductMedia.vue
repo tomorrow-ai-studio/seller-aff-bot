@@ -55,7 +55,7 @@
             @create="createVideo(s)" @go="goTo" @revised="scriptStep?.refresh()"
           >
             <ProductExportItem :s="s" :locked="working" :export-locked="!!board.export.voice_error" @export="exportVideos([s.script.id])" @recover="handlers.recover" />
-            <ProductCheckItem :s="s" :locked="working" @check="act(() => productAPI.check(s.script.id))" @label="(on) => act(() => productAPI.setLabel(s.script.id, on))" />
+            <ProductCheckItem :s="s" :locked="working" @check="act(() => productAPI.check(s.script.id))" />
           </ProductVideoReview>
         </section>
 
@@ -96,6 +96,15 @@
             <el-button v-if="exportWaiting" :disabled="working" @click="stopExport">Dừng xuất</el-button>
           </div>
         </section>
+
+        <section id="dang" class="step">
+          <h2>7. Đăng</h2>
+          <p v-if="!current?.post" class="hint">Chưa có video. Tạo video ở bước 5 rồi mới đăng được.</p>
+          <!-- Bản không chọn chỉ ẩn đi, để mô tả đang gõ dở không mất -->
+          <template v-for="s in board.scripts" :key="s.script.id">
+            <ProductPostItem v-if="s.post" v-show="s === current" :s="s" :account="board.post.account" :locked="working" :act="act" @go="goTo" />
+          </template>
+        </section>
       </template>
     </main>
     <el-dialog v-model="configuring" title="Cấu hình AI" width="min(640px, 94vw)" destroy-on-close @closed="load">
@@ -122,6 +131,7 @@ import ProductScriptStep from '@/components/ProductScriptStep.vue'
 import ProductMediaItem from '@/components/ProductMediaItem.vue'
 import ProductExportItem from '@/components/ProductExportItem.vue'
 import ProductCheckItem from '@/components/ProductCheckItem.vue'
+import ProductPostItem from '@/components/ProductPostItem.vue'
 import ProductVideoReview from '@/components/ProductVideoReview.vue'
 import { useProduct } from '@/composables/useProduct'
 import { useTheme } from '@/composables/useTheme'
@@ -152,7 +162,7 @@ const volume = ref(0)
 
 const chosen = computed(() => (board.value ? chosenScript(board.value.choices, route.query.kb) : null))
 const current = computed(() => board.value?.scripts.find((s) => s.script.id === chosen.value))
-const busy = computed(() => (board.value?.busy || 0) + (board.value?.export?.busy || 0) + (board.value?.check?.busy || 0))
+const busy = computed(() => (board.value?.busy || 0) + (board.value?.export?.busy || 0) + (board.value?.check?.busy || 0) + (board.value?.post?.busy || 0))
 const canExport = computed(() => !!current.value && needsExport(current.value))
 // Chỉ dừng việc của kịch bản đang chọn và ảnh nhân vật, việc của sản phẩm khác vẫn chạy
 const waiting = computed(() => [current.value?.video, board.value?.presenter.item].some((x) => x?.status === 'queued'))
@@ -200,9 +210,11 @@ onBeforeUnmount(() => { closed = true; clearTimeout(timer) })
 
 async function act(fn) {
   working.value = true
-  try { await fn() } catch (_) { /* request đã báo lỗi */ }
+  let ok = true
+  try { await fn() } catch (_) { ok = false /* request đã báo lỗi */ }
   await load()
   working.value = false
+  return ok
 }
 
 const NO_FACE = ' Chưa có ảnh nhân vật nên người dẫn được dựng theo mô tả.'
@@ -224,9 +236,10 @@ async function createVideo(s) {
   const model = board.value.video?.model
   const risk = s.video?.retry === 'poll' ? ' Lần trước đã trả tiền và có thể lấy lại bằng nút Lấy lại kết quả.'
     : s.video?.retry === 'ask' ? ' Lần trước có thể đã bị trừ tiền, hãy xem lịch sử của dịch vụ trước.' : ''
+  const cart = store.product?.showcase ? '' : ' Sản phẩm này chưa được đánh dấu đã thêm vào gian hàng affiliate, làm xong có thể không gắn được vào video.'
   try {
     await ElMessageBox.confirm(
-      `Sẽ tạo 1 video ${s.seconds} giây${model ? ` bằng ${model}` : ''} theo mô tả đang hiện. Dịch vụ AI tính tiền từng video.${s.host && !s.presenter ? NO_FACE : ''}${risk}`,
+      `Sẽ tạo 1 video ${s.seconds} giây${model ? ` bằng ${model}` : ''} theo mô tả đang hiện. Dịch vụ AI tính tiền từng video.${s.host && !s.presenter ? NO_FACE : ''}${cart}${risk}`,
       s.video ? 'Tạo lại video?' : 'Tạo video?', { confirmButtonText: 'Tạo', cancelButtonText: 'Chưa tạo' })
   } catch (_) { return }
   await act(() => (s.video ? productAPI.redoMedia(s.video.id, {}) : productAPI.runMedia({ script_ids: [s.script.id], step: 'video', expect: 1 })))

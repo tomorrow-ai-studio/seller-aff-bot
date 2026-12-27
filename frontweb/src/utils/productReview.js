@@ -70,7 +70,7 @@ export const isMaking = (m) => ['queued', 'running'].includes(m?.status)
 /** Tình trạng video của sản phẩm; chỉ kịch bản bạn chọn mới có video */
 export function mediaSummary(scripts = []) {
   const count = (key) => scripts.filter((s) => s.media?.[key]).length
-  return [count('busy') && 'Đang làm video', count('done') && `${count('done')} video`, count('error') && `${count('error')} video lỗi`].filter(Boolean).join(', ')
+  return [count('busy') && 'Đang làm video', count('done') && `${count('done')} video`, count('error') && `${count('error')} video lỗi`, scripts.some((s) => s.posted) && `đã đăng ${scripts.reduce((n, s) => n + (s.posted || 0), 0)} lần`].filter(Boolean).join(', ')
 }
 
 /** Bật một ý thì các ý trái với nó phải tắt */

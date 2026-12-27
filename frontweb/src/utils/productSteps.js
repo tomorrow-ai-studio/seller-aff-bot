@@ -11,6 +11,14 @@ function exportStatus(s) {
   return e.status === 'done' && !e.stale && !s.video?.stale ? 'done' : 'partial'
 }
 
+/** Đã ghi link của đúng video đang có thì xong; đã xuất mà còn điều kiện chưa đạt thì nhắc xem lại */
+function postStatus(s) {
+  if (!s?.post) return 'pending'
+  if (s.post.status === 'running') return 'generating'
+  if (s.post.posts.some((x) => x.current)) return 'done'
+  return exportStatus(s) === 'done' && s.post.blocks.length ? 'partial' : 'pending'
+}
+
 /** Các bước làm video của một sản phẩm; key cũng là id của phần đó trên trang */
 export function productSteps({ product, board, script }) {
   const choices = board?.choices || []
@@ -24,5 +32,6 @@ export function productSteps({ product, board, script }) {
     { key: 'dao-cu', label: 'Đạo cụ', status: product?.images.some((x) => x.use) ? 'done' : 'pending' },
     { key: 'video', label: 'Làm video', status: mediaStatus(made?.video) },
     { key: 'xuat', label: 'Chữ, nhạc và xuất', status: exportStatus(made) },
+    { key: 'dang', label: 'Đăng', status: postStatus(made) },
   ]
 }

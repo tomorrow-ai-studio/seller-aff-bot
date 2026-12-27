@@ -26,6 +26,15 @@
       </div>
 
       <div class="part">
+        <h3>Tiếp thị liên kết</h3>
+        <el-checkbox v-model="product.showcase" class="showcase" :disabled="store.locked" @change="store.save({ showcase: product.showcase })">Đã thêm vào gian hàng affiliate trên TikTok</el-checkbox>
+        <label class="commission">Hoa hồng
+          <el-input-number v-model="product.commission" :min="0" :max="100" :precision="1" :controls="false" :value-on-clear="null" :disabled="store.locked" aria-label="Hoa hồng, phần trăm" @change="store.save({ commission: product.commission ?? null })" />%
+        </label>
+        <p class="hint">Chưa thêm vào gian hàng thì không gắn được sản phẩm vào video. Nên thêm trước khi tạo video để khỏi mất tiền.</p>
+      </div>
+
+      <div class="part">
         <div class="section-head">
           <h3>Thông tin được nói trong video ({{ usedFacts }})</h3>
           <el-button :disabled="store.locked" @click="store.addFact()">Thêm thông tin</el-button>
@@ -96,6 +105,9 @@ h3 { margin: 0 0 8px; font-size: 15px; }
 .hint { margin: 6px 0 0; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
 .hint a { color: inherit; text-decoration: underline; }
 .alert { margin: 0 0 16px; padding: 10px 14px; font-size: 14px; border: 1px solid var(--warn); }
+.showcase { height: auto; white-space: normal; }
+.commission { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
+.commission .el-input-number { width: 90px; }
 .facts { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .fact { display: flex; align-items: flex-start; gap: 12px; padding: 12px; background: var(--bg-inner); }
 .fact-body { flex: 1; min-width: 0; }

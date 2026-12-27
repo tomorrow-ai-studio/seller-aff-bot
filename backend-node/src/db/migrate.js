@@ -253,6 +253,12 @@ function ensureAllColumns(database) {
     { name: 'deleted_at',   type: 'TEXT' },
   ]);
 
+  // --- products ---: đã thêm vào gian hàng affiliate chưa, và % hoa hồng bạn tự nhập
+  ensureColumns(database, 'products', [
+    { name: 'showcase', type: 'INTEGER NOT NULL DEFAULT 0' },
+    { name: 'commission', type: 'REAL' },
+  ]);
+
   // --- product_scripts ---: thời lượng video chọn trước khi viết, 15 là mức 12-15 giây của kịch bản cũ
   ensureColumns(database, 'product_scripts', [
     { name: 'length', type: 'INTEGER NOT NULL DEFAULT 15' },
