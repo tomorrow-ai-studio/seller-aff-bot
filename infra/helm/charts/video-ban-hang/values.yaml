@@ -62,3 +62,16 @@ networkPolicy:
 # Secret có khóa `password` (ít nhất 12 ký tự). Bắt buộc khi bật Ingress.
 auth:
   existingSecret: ""
+
+# Sao lưu hằng đêm bằng restic: chụp SQLite và storage, mã hóa rồi gửi sang kho ở node khác.
+# Khôi phục: scripts/restore-video-ban-hang.sh
+backup:
+  enabled: false
+  existingSecret: ""     # Secret có khóa `password`. Mất mật khẩu này thì không mở được bản sao lưu.
+  nodeSelector: {}       # node chứa kho, phải khác node chạy app
+  size: 50Gi
+  schedule: "0 3 * * *"
+  timeZone: Asia/Ho_Chi_Minh
+  keep: --keep-daily 14 --keep-weekly 8 --keep-monthly 6
+  image: restic/restic:0.18.1
+  serverImage: restic/rest-server:0.14.0

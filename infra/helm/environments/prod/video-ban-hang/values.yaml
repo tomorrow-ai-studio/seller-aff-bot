@@ -18,3 +18,9 @@ persistence:
 resources:
   requests: { cpu: 100m, memory: 1Gi }
   limits: { memory: 8Gi }
+# App ở big-pc, kho sao lưu ở lab-pc
+backup:
+  enabled: true
+  existingSecret: video-ban-hang-backup
+  nodeSelector:
+    kubernetes.io/hostname: lab-pc
