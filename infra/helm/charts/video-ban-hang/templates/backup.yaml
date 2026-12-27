@@ -1,0 +1,162 @@
+{{- if .Values.backup.enabled }}
+{{- if not .Values.backup.existingSecret }}
+{{- fail "Bật backup thì phải đặt backup.existingSecret: mật khẩu mã hóa bản sao lưu." }}
+{{- end }}
+{{- $name := printf "%s-backup" (include "vbh.name" .) }}
+# Kho restic, đặt ở node khác với dữ liệu app
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with .Values.persistence.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.backup.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: { app: {{ $name }} }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: {{ $name }} }
+  template:
+    metadata:
+      labels: { app: {{ $name }} }
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: {{- toYaml .Values.backup.nodeSelector | nindent 8 }}
+      securityContext: { runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true }
+      containers:
+        - name: rest-server
+          image: {{ .Values.backup.serverImage }}
+          # Không cần tài khoản: NetworkPolicy chỉ cho tác vụ sao lưu gọi vào, nội dung đã mã hóa
+          command: [rest-server, --path, /repo, --no-auth, --listen, ":8000"]
+          ports:
+            - { name: http, containerPort: 8000 }
+          readinessProbe:
+            tcpSocket: { port: http }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - { name: repo, mountPath: /repo }
+      volumes:
+        - name: repo
+          persistentVolumeClaim: { claimName: {{ $name }} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  selector: { app: {{ $name }} }
+  ports:
+    - { name: http, port: 8000, targetPort: http }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+spec:
+  podSelector:
+    matchLabels: { app: {{ $name }} }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: {{ $name }}-job }
+      ports:
+        - { port: http, protocol: TCP }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $name }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  timeZone: {{ .Values.backup.timeZone }}
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 21600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 7200
+      template:
+        metadata:
+          labels: { app: {{ $name }}-job }
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          {{- with .Values.imagePullSecrets }}
+          imagePullSecrets: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          # Ổ dữ liệu là local-path nên phải chạy cùng node với app
+          {{- with .Values.nodeSelector }}
+          nodeSelector: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext: { runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true }
+          initContainers:
+            - name: snapshot-db
+              image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command:
+                - node
+                - -e
+                - |
+                  {{- .Files.Get "files/snapshot-db.js" | nindent 18 }}
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { memory: 512Mi }
+              volumeMounts:
+                - { name: data, mountPath: /data, readOnly: true }
+                - { name: snapshot, mountPath: /snapshot }
+          containers:
+            - name: restic
+              image: {{ .Values.backup.image }}
+              command:
+                - sh
+                - -ec
+                - |
+                  restic cat config >/dev/null 2>&1 || restic init
+                  restic unlock
+                  cd /data
+                  # Bỏ .cli và .chatgpt: chỉ có token đăng nhập, khôi phục xong thì đăng nhập lại
+                  set -- /snapshot /data/storage
+                  for f in .text-provider.json .claude-plan.json; do if [ -e "$f" ]; then set -- "$@" "/data/$f"; fi; done
+                  restic backup --host {{ include "vbh.name" . }} "$@"
+                  restic forget --group-by host --prune {{ .Values.backup.keep }}
+                  restic check --read-data-subset=10%
+              env:
+                - { name: RESTIC_REPOSITORY, value: "rest:http://{{ $name }}:8000/" }
+                - { name: RESTIC_CACHE_DIR, value: /cache }
+                - { name: GOMAXPROCS, value: "2" }
+                - name: RESTIC_PASSWORD
+                  valueFrom:
+                    secretKeyRef: { name: {{ .Values.backup.existingSecret }}, key: password }
+              securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+              resources:
+                requests: { cpu: 50m, memory: 128Mi }
+                limits: { memory: 1Gi }
+              volumeMounts:
+                - { name: data, mountPath: /data, readOnly: true }
+                - { name: snapshot, mountPath: /snapshot, readOnly: true }
+                - { name: cache, mountPath: /cache }
+          volumes:
+            - name: data
+              persistentVolumeClaim: { claimName: {{ include "vbh.name" . }}-data }
+            - { name: snapshot, emptyDir: {} }
+            - { name: cache, emptyDir: {} }
+{{- end }}
