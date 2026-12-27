@@ -61,6 +61,7 @@ function register(router) {
     return session.startSignIn(body.newAccount === true);
   });
   endpoint('models', () => session.listModels());
+  endpoint('callback', (body) => session.submitCallback(body.url));
   endpoint('cancel', () => session.cancelSignIn());
   endpoint('model', (body) => session.selectModel(body.model));
   endpoint('sign-out', () => {

@@ -18,6 +18,7 @@ export const chatgptAPI = {
   start: (newAccount) => call('sign-in', { newAccount }),
   models: () => call('models'),
   select: (model) => call('model', { model }),
+  submitCallback: (url) => call('callback', { url }),
   cancel: () => call('cancel'),
   signOut: () => call('sign-out'),
 }

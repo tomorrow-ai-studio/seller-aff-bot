@@ -171,6 +171,18 @@ async function startSignIn(newAccount) {
     if (attempt.handling) throw new Error('ChatGPT đang xác minh lần đăng nhập này.');
     finish();
   };
+  attempt.receive = async (params) => {
+    attempt.handling = true;
+    clearTimeout(attempt.timer);
+    try {
+      await complete(attempt, params);
+    } catch (err) {
+      lastError = err.message || 'Đăng nhập ChatGPT thất bại.';
+      throw err;
+    } finally {
+      finish();
+    }
+  };
   attempt.server = http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -181,16 +193,11 @@ async function startSignIn(newAccount) {
       res.writeHead(400).end('Phản hồi đăng nhập không hợp lệ.');
       return;
     }
-    attempt.handling = true;
-    clearTimeout(attempt.timer);
     try {
-      await complete(attempt, query.searchParams);
+      await attempt.receive(query.searchParams);
       res.end('Đã kết nối ChatGPT. Bạn có thể đóng thẻ này và quay lại LocalMiniStudio.');
-    } catch (err) {
-      lastError = err.message || 'Đăng nhập ChatGPT thất bại.';
+    } catch (_) {
       res.writeHead(400).end('Đăng nhập chưa hoàn tất. Quay lại LocalMiniStudio để xem chi tiết.');
-    } finally {
-      finish();
     }
   });
   try {
@@ -281,6 +288,24 @@ async function selectModel(model) {
   return status();
 }
 
+// App chạy trên máy khác: 127.0.0.1 là máy của người dùng nên callback không tới được đây,
+// người dùng dán địa chỉ trên thanh trình duyệt vào thay.
+async function submitCallback(value) {
+  const attempt = pending;
+  if (!attempt) throw new Error('Phiên đăng nhập đã hết hạn. Hãy bấm đăng nhập lại.');
+  if (attempt.handling) throw new Error('ChatGPT đang xác minh lần đăng nhập này.');
+  let url;
+  try { url = new URL(String(value || '').trim()); } catch (_) { url = null; }
+  if (!url || url.origin + url.pathname !== attempt.redirectUri) {
+    throw new Error('Hãy dán toàn bộ địa chỉ bắt đầu bằng ' + attempt.redirectUri + '.');
+  }
+  if (url.searchParams.get('state') !== attempt.state) {
+    throw new Error('Địa chỉ này thuộc lần đăng nhập khác. Hãy dán địa chỉ của lần vừa mở.');
+  }
+  await attempt.receive(url.searchParams);
+  return status();
+}
+
 function cancelSignIn() {
   if (pending) pending.cancel();
   return status();
@@ -321,7 +346,7 @@ async function revokeCurrent() {
 }
 
 module.exports = {
-  API, enabled, status, startSignIn, getAccess, listModels, selectModel, secureFetch, signOut, cancelSignIn,
+  API, enabled, status, startSignIn, getAccess, listModels, selectModel, secureFetch, signOut, cancelSignIn, submitCallback,
   runMode: (usePlan, callback) => planContext.run({
     enabled: usePlan, clientId: usePlan ? read().clientId : undefined,
   }, callback),
