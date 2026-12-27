@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/tomorrow-ai-studio/video-ban-hang   # ĐỔI nếu dùng registry khác
-  tag: "1.2.13"
+  tag: "1.2.14"
 imagePullSecrets:
   - name: ghcr-pull                 # Secret docker-registry tạo sẵn trong namespace, token quyền read:packages
 ingress:
@@ -14,3 +14,7 @@ config:
 persistence:
   size: 20Gi
   storageClass: local-path
+# FFmpeg ghép và phóng video 1440p, mở luồng theo số nhân của node nên 2Gi mặc định không đủ (OOMKilled)
+resources:
+  requests: { cpu: 100m, memory: 1Gi }
+  limits: { memory: 8Gi }
